@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout monorepo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Check sync token
         env:
@@ -40,7 +40,7 @@ jobs:
           fi
 
       - name: Checkout plugin mirror
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: kleetor/astrbot_plugin_ariadne
           ref: main

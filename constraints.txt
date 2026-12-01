@@ -10,10 +10,10 @@
 aiohttp>=3.14.5
 curl-cffi>=0.17.0
 httpx2>=2.14.0
-langgraph-sdk>=0.4.10
+langgraph-sdk>=0.4.14
 mcp>=2.2.0
 multidict>=7.1.0
-oauthlib>=4.0.0
+oauthlib>=4.0.1
 pillow>=12.3.0,<13  # 13.x 与 streamlit<1.62 冲突
 pydantic-settings>=2.15.0
 pyjwt>=2.15.1

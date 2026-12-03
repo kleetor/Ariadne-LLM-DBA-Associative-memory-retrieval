@@ -985,8 +985,32 @@ nodes (54.3 vs.\ 40.8): it is richer ($+0.54$ to $+0.81$) and models the user be
 ($+0.49$ to $+0.67$), but less comprehensible ($-0.14$ to $-0.51$; significant for
 qwen/deepseek) and less relevant ($-0.51$ to $-0.63$; all judges). no\_peak\_band is null on
 all four dimensions. The jump axis therefore changes the output profile but remains confounded
-with length, and the peak band has no measurable contribution. An equal-size structure run is
-left to future work, so the independent contribution of the jump axis remains unestablished.
+with length at natural size; the peak band has no measurable contribution.
+
+We also rerun the structure batch at matched node count (the per-query minimum as target),
+judging all 70 queries with the same three judges (Table~\ref{tab:e4structureequal}). At fixed
+budget, full remains significantly more relevant than no\_jump\_axis under all judges
+($+0.30$ to $+0.80$) and more comprehensible for qwen/deepseek ($+0.29$); the richness
+differences vanish, and modeling is significant only for gpt ($+0.23$). no\_peak\_band is null
+on all four dimensions. Thus the jump
+axis contributes relevance and readability at a fixed budget rather than information volume,
+whereas the peak band remains unvalidated.
+
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Judge & Memory richness & Comprehensibility & User modeling & Relevance \\
+    \midrule
+    qwen & $-0.06$ [$-0.26$, $+0.14$] & $+0.29$ [0.03, $+0.56$] & $+0.07$ [$-0.11$, $+0.27$] & $+0.80$ [0.53, $+1.10$] \\
+    deepseek & $-0.16$ [$-0.30$, 0.00] & $+0.29$ [0.06, $+0.53$] & $-0.09$ [$-0.26$, $+0.09$] & $+0.67$ [0.43, $+0.91$] \\
+    gpt & $+0.03$ [$-0.14$, $+0.20$] & $+0.11$ [$-0.06$, $+0.29$] & $+0.23$ [0.09, $+0.37$] & $+0.30$ [0.09, $+0.53$] \\
+    \bottomrule
+  \end{tabular}
+  \caption{E4 structure batch at equal size: per-dimension paired difference full $-$ no\_jump\_axis
+  ($n=70$).}\label{tab:e4structureequal}
+\end{table}
 
 \subsection{Intent Conditioning (E5)}
 \label{sec:e5}
@@ -1453,6 +1477,11 @@ result holds for intents outside vent / plan / recommend.
         whether users feel understood.
   \item \textbf{No fixed golden set, a double-edged choice.} It avoids treating one intent as the
         only correct one, but it also reduces comparability with other benchmarks.
+  \item \textbf{The jump axis and peak band are only partly validated.} At matched node count,
+        removing the jump axis lowers relevance under all judges and comprehensibility under
+        qwen/deepseek, while richness and modeling are largely unchanged; the peak band shows no
+        measurable difference on any dimension. The mechanism claim is therefore limited to
+        graph-based selection plus the jump axis, not the peak band.
   \item \textbf{The peak band deviates from its design intent.} The design is ``stop at the first
         peak''; the current implementation resets its timer when the score rises again and thus
         goes deeper on multi-peak chains. A controlled experiment shows that first-peak stopping
@@ -1496,9 +1525,10 @@ On 76 statement-style queries in an emotional-companion scenario:
 \end{itemize}
 
 The claim is therefore conditional. Graph-based set-valued selection (the combination tested in
-E3) is a stable source of gain in this setting; the individual contributions of the jump axis and
-the peak band are not separately established. The purpose-driven layer acts as an output-volume
-knob rather than a same-budget selector. Three qualifications matter. First, the default
+E3) is a stable source of gain in this setting. At matched size, the jump axis contributes
+relevance and readability rather than information volume, while the peak band remains
+unvalidated. The purpose-driven layer acts as an output-volume knob rather than a same-budget
+selector. Three qualifications matter. First, the default
 $\tau=0.30$ filter is inactive on the main graph, so the negative result concerns the abstract
 purpose vector as a seeding/weighting signal, not purpose filtering as such. Second, the filter
 enters a zero-sum regime at 0.45--0.55, where it trades output size for precision, and the
@@ -1672,12 +1702,12 @@ short excerpts, and the data and model versions with dates.
         dimension, $\alpha\approx0.50$--0.60), makes the E3 node-count matching explicit, reports
         the E4 comprehensibility cost and equal-size per-dimension nulls, separates the three
         E16 regimes (0.30 no-op, 0.45 judge-dependent, 0.55 strong trade-off), moves E9/E7 to
-        Appendix~B, and weakens the claim that the jump axis and peak band are individually
-        validated. It retains the v0.5 additions: bootstrap intervals (E14), pAUC and quantile
-        thresholds (E13), graph-source and structural-perturbation checks (E12a/E12b), and the
-        embedding swap (E15c). Later versions will add the equal-size structure ablation, a
-        real-user study, threshold validation under a stronger representation, and larger judge
-        replication.
+        Appendix~B, and adds the equal-size structure ablation: at matched size the jump axis
+        contributes relevance and readability, while the peak band remains unvalidated. It
+        retains the v0.5 additions: bootstrap intervals (E14), pAUC and quantile thresholds
+        (E13), graph-source and structural-perturbation checks (E12a/E12b), and the embedding
+        swap (E15c). Later versions will add a real-user study, threshold validation under a
+        stronger representation, and larger judge replication.
 \end{itemize}
 
 \section{Graph Construction and Maintenance (Summary)}

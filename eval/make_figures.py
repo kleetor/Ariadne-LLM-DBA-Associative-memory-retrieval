@@ -31,7 +31,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import FancyBboxPatch  # noqa: E402
 import numpy as np  # noqa: E402
 
-OUT = ROOT / "docs/theory/figs"
+OUT = ROOT / "docs/paper/figs"
 
 C_ACTION, C_THING, C_STATUS, C_EMOTION = "#4C78A8", "#F2A65A", "#6BA368", "#B279A2"
 C_PAR, C_VP, C_VT = "#1F6F4A", "#E08A3C", "#B9BCC4"
@@ -175,10 +175,10 @@ def _arm_scores(judge_path: Path, ctx_path: Path):
 
 
 def fig2() -> None:
-    judges = [("qwen3.8-flash", "judge_e3_bandfix_qwen.json"),
-              ("deepseek-v4-flash", "judge_e3_bandfix_deepseek.json"),
-              ("gpt-5.6-luna", "judge_e3_bandfix_gpt.json")]
-    ctx = ROOT / "eval/outputs/e3/context_e3_bandfix.json"
+    judges = [("qwen3.8-flash", "judge_e3_v2_qwen.json"),
+              ("deepseek-v4-flash", "judge_e3_v2_deepseek.json"),
+              ("gpt-5.6-luna", "judge_e3_v2_gpt.json")]
+    ctx = ROOT / "eval/outputs/e3/context_e3_current_20261201.json"
 
     fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.55), sharey=True)
     for ax, (name, fn) in zip(axes, judges):
@@ -264,9 +264,83 @@ def fig3() -> None:
     _save(fig, "fig3_e10_tradeoff")
 
 
+# ---------------------------------------------------------------- Fig 4
+def _natural_utility() -> dict:
+    """E4 natural 三臂 U（三 judge 均值），直接读四维 judge 文件。"""
+    from eval.stats_report import load_judge
+    w = {"记忆丰富度": 0.40, "用户建模度": 0.30, "相关性": 0.20, "易理解性": 0.10}
+    out = {}
+    for m in ("qwen", "deepseek", "gpt"):
+        _, _, dims, _ = load_judge(ROOT / f"eval/outputs/e4/judge_e4_purpose_relevance_{m}.json")
+        qs = list(dims)
+        arms = sorted({a for q in qs for a in dims[q]})
+        for a in arms:
+            u = sum(w[d] * dims[q][a][d] for q in qs for d in w) / len(qs)
+            out.setdefault(a, []).append(u)
+    return {a: float(np.mean(v)) for a, v in out.items()}
+
+
+def fig4() -> None:
+    nat = _natural_utility()
+    eq = json.load(open(ROOT / "eval/outputs/e4/stats_e4_purpose_equal_size.json",
+                        encoding="utf-8"))["utility"]
+    eq_mean = {a: float(np.mean([eq[m][a] for m in eq])) for a in ("full", "no_purpose", "random_purpose")}
+    rep = json.load(open(ROOT / "eval/outputs/e16/report_2judge.json", encoding="utf-8"))
+    by = rep["by_judge"]
+
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.75))
+    ax = axes[0]
+    arms = ["full", "no_purpose", "random_purpose"]
+    labels = ["full", "no purpose", "random"]
+    x = np.arange(len(arms)); w = 0.34
+    nat_v = [nat[a] for a in arms]
+    eq_v = [eq_mean[a] for a in arms]
+    ax.bar(x - w / 2, nat_v, width=w, color=C_PAR, label="natural size")
+    ax.bar(x + w / 2, eq_v, width=w, color=C_VT, label="equal size")
+    for xi, v in zip(x - w / 2, nat_v):
+        ax.text(xi, v + 0.012, f"{v:.2f}", ha="center", fontsize=6.8)
+    for xi, v in zip(x + w / 2, eq_v):
+        ax.text(xi, v + 0.012, f"{v:.2f}", ha="center", fontsize=6.8)
+    ax.set_xticks(x); ax.set_xticklabels(labels, fontsize=7.2)
+    ax.set_ylim(3.8, 4.55); ax.set_ylabel("utility U", fontsize=7.6)
+    ax.set_title("(a) E4: the gap is output size", fontsize=8.5)
+    ax.legend(fontsize=6.4, frameon=False, loc="lower right")
+    ax.grid(axis="y", color=C_GRID, lw=0.6); ax.set_axisbelow(True)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+
+    ax2 = axes[1]
+    taus = ["injected_0.00", "injected_0.30", "injected_0.45", "injected_0.55"]
+    xs = [0.0, 0.30, 0.45, 0.55]
+    def avg(key):
+        return [float(np.mean([by[m][t][key] for m in by])) for t in taus]
+    u, rel, rich = avg("U"), avg("相关性"), avg("记忆丰富度")
+    ax2.plot(xs, u, "-o", color=C_PAR, lw=1.8, ms=4, label="U")
+    ax2.plot(xs, rel, "-s", color=C_VP, lw=1.4, ms=3.5, label="relevance")
+    ax2.plot(xs, rich, "-^", color=C_ACTION, lw=1.4, ms=3.5, label="richness")
+    ax2.set_xlabel(r"$\tau$", fontsize=7.6); ax2.set_ylabel("rubric (1--5)", fontsize=7.6)
+    ax2.set_ylim(1.7, 5.0)
+    ax2b = ax2.twinx()
+    nodes = [rep["arms"][t]["n_nodes"] for t in taus]
+    ax2b.bar(xs, nodes, width=0.045, color="#E3E5E9", zorder=0)
+    ax2b.set_ylabel("output nodes", fontsize=7.2, color=C_GRAY)
+    ax2b.tick_params(axis="y", colors=C_GRAY, labelsize=6.5)
+    ax2.set_zorder(ax2b.get_zorder() + 1); ax2.patch.set_visible(False)
+    ax2.axvline(0.324, color=C_GRAY, lw=0.7, ls=":")
+    ax2.text(0.33, 1.85, "min cos 0.324", fontsize=6.2, color=C_GRAY)
+    ax2.set_title(r"(b) E16: $\tau$ trades relevance for richness", fontsize=8.5)
+    ax2.legend(fontsize=6.2, frameon=False, loc="upper right")
+    ax2.grid(axis="y", color=C_GRID, lw=0.5); ax2.set_axisbelow(True)
+    for s in ("top",):
+        ax2.spines[s].set_visible(False)
+
+    fig.tight_layout()
+    _save(fig, "fig4_purpose_tau")
+
+
 if __name__ == "__main__":
     print("[figs] ->", OUT)
-    fig1()
     fig2()
     fig3()
+    fig4()
     print("[figs] done")

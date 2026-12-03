@@ -53,6 +53,12 @@ website/public/graph.json
 # 生图产物（本地素材中转，不入库；需要时用 imagegen/generate.py 重新生成）
 /assets/generated/
 
+# 海报迭代导出（本地版本图与脚本产物，不入库；源文件在 website/public/poster/）
+/assets/poster/
+
+# 根目录下的参考论文 PDF（本地资料，不入库）
+/*.pdf
+
 # 本地模型缓存与权重（仅本地运行用；超出 GitHub 100MB 限制，不入库）
 models/
 

@@ -18,9 +18,25 @@ ENV_KEYS = (
 )
 
 
+PURPOSES = ["最近很累想倾诉", "理解原因"]
+
+
 class _FakeInference:
+    """目的推断与帧编译的桩：两者是独立调用，帧编译入参单独记录。"""
+
+    def __init__(self, frame=None, error=None):
+        self.frame = frame if frame is not None else {"types": {}, "relations": {}}
+        self.error = error
+        self.frame_inputs = []
+
     def infer_purpose(self, query):
-        return {"purposes": ["最近很累想倾诉", "理解原因"]}
+        return {"purposes": list(PURPOSES)}
+
+    def infer_frame(self, purposes):
+        self.frame_inputs.append(list(purposes))
+        if self.error is not None:
+            raise self.error
+        return self.frame
 
 
 class _FakeRetriever:
@@ -90,6 +106,41 @@ def test_anchor_zero_does_not_forward(monkeypatch):
 
     assert "purpose_frame" in kwargs
     assert "frame_anchor" not in kwargs
+
+
+def test_model_frame_takes_precedence_over_cue_dictionary(monkeypatch):
+    server = _make_server(monkeypatch, ARIADNE_MCP_PURPOSE_FRAME="1")
+    infer = _FakeInference(
+        frame={"types": {"action": 1.0}, "relations": {"sequence": 1.0}}
+    )
+    server.retriever.inference = infer
+
+    kwargs = server._story_kwargs("今天有点累")
+
+    # 目的文本含「倾诉」（词典会判 vent），但帧编译给了 action 帧，应以独立帧为准
+    assert kwargs["purpose_frame"].dominant_type == "action"
+    # 帧编译收到的必须是第一步推断出的 purposes
+    assert infer.frame_inputs == [PURPOSES]
+
+
+def test_invalid_model_frame_falls_back_to_cue_dictionary(monkeypatch):
+    server = _make_server(monkeypatch, ARIADNE_MCP_PURPOSE_FRAME="1")
+    server.retriever.inference = _FakeInference(
+        frame={"types": {"unknown_type": 1.0}, "relations": {}}
+    )
+
+    kwargs = server._story_kwargs("今天有点累")
+
+    assert kwargs["purpose_frame"].dominant_type == "emotion"
+
+
+def test_frame_compile_error_falls_back_to_cue_dictionary(monkeypatch):
+    server = _make_server(monkeypatch, ARIADNE_MCP_PURPOSE_FRAME="1")
+    server.retriever.inference = _FakeInference(error=RuntimeError("boom"))
+
+    kwargs = server._story_kwargs("今天有点累")
+
+    assert kwargs["purpose_frame"].dominant_type == "emotion"
 
 
 @pytest.mark.parametrize("raw,expected", [

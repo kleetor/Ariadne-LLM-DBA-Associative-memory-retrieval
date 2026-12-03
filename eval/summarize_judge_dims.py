@@ -13,7 +13,7 @@ import json
 import sys
 from collections import defaultdict
 
-DIMS = ["记忆丰富度", "易理解性", "用户建模度"]
+DIMS = ["记忆丰富度", "易理解性", "用户建模度", "相关性"]
 
 
 def summarize(path: str) -> dict:
@@ -24,32 +24,41 @@ def summarize(path: str) -> dict:
         print(f"{path}: 无结果")
         return {}
     n = len(rows)
+    # 只汇总文件真实存在的维度：历史三维修订结果不含「相关性」，不能当 0 分
+    dims = [k for k in DIMS
+            if any(k in sc for r in rows for sc in r["scores"].values())]
+    # 按 label_map 还原条件名（E4 等匿名并排结果逐题打乱；历史 E1/E3 无 label_map，保持原名）
+    mapped_rows = []
+    for r in rows:
+        lm = r.get("label_map") or {}
+        inv = {v: k for k, v in lm.items()}
+        mapped_rows.append({inv.get(name, name): sc for name, sc in r["scores"].items()})
     # 保持文件内的出现顺序（与 blocks 的显示顺序一致），便于和 meta.display_order 对照
-    names = list(dict.fromkeys(name for r in rows for name in r["scores"]))
+    names = list(dict.fromkeys(name for r in mapped_rows for name in r))
 
     agg = defaultdict(lambda: defaultdict(list))
-    for r in rows:
-        for name, sc in r["scores"].items():
-            for key in DIMS + ["total"]:
+    for r in mapped_rows:
+        for name, sc in r.items():
+            for key in dims + ["total"]:
                 agg[name][key].append(float(sc.get(key, 0.0)))
 
     meta = payload.get("meta", {})
     print(f"\n=== {path} ===")
     print(f"judge={meta.get('judge_model')}  查询 {n} 条  mode={meta.get('mode')}")
-    print(f"{'系统':<10}" + "".join(f"{k:<14}" for k in DIMS) + "total")
+    print(f"{'系统':<10}" + "".join(f"{k:<14}" for k in dims) + "total")
     for name in names:
-        dims = [sum(agg[name][k]) / n for k in DIMS]
-        print(f"{name:<10}" + "".join(f"{v:<14.3f}" for v in dims)
+        vals = [sum(agg[name][k]) / n for k in dims]
+        print(f"{name:<10}" + "".join(f"{v:<14.3f}" for v in vals)
               + f"{sum(agg[name]['total']) / n:.3f}")
 
     for i in range(len(names)):
         for j in range(i + 1, len(names)):
             a, b = names[i], names[j]
-            win = sum(1 for r in rows if r["scores"][a]["total"] > r["scores"][b]["total"])
-            lose = sum(1 for r in rows if r["scores"][a]["total"] < r["scores"][b]["total"])
+            win = sum(1 for r in mapped_rows if r[a]["total"] > r[b]["total"])
+            lose = sum(1 for r in mapped_rows if r[a]["total"] < r[b]["total"])
             print(f"    {a} vs {b}：胜 {win} / 负 {lose} / 平 {n - win - lose}")
 
-    return {name: {k: sum(agg[name][k]) / n for k in DIMS + ["total"]} for name in names}
+    return {name: {k: sum(agg[name][k]) / n for k in dims + ["total"]} for name in names}
 
 
 if __name__ == "__main__":

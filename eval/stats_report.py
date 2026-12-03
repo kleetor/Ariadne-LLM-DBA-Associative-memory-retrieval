@@ -31,6 +31,19 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 DIMS = ["记忆丰富度", "易理解性", "用户建模度"]
+# 相关性是 1202 新增的第四维（--relevance）。旧 judge 文件没有该维，故只对存在该维的
+# 记录求均值，不用 0 填充（0 会把旧报表的维度均值拉低）。
+EXTRA_DIMS = ["相关性"]
+ALL_DIMS = DIMS + EXTRA_DIMS
+
+# 阶梯效用：陪伴场景优先丰富度/建模度（先验，不做隐藏加权）。
+# 只作为“快速评判”的辅助均值；四维分列仍是主结论，禁止只报 U。
+UTILITY_WEIGHTS = {
+    "记忆丰富度": 0.40,
+    "用户建模度": 0.30,
+    "相关性": 0.20,
+    "易理解性": 0.10,
+}
 N_BOOT = 10000
 SEED = 20261117
 
@@ -73,7 +86,9 @@ def load_judge(path: str):
             continue
         cats[qid] = str(r.get("category") or "")
         totals[qid] = {k: float((v or {}).get("total", 0)) for k, v in sc.items()}
-        dims[qid] = {k: {d: float((v or {}).get(d, 0)) for d in DIMS} for k, v in sc.items()}
+        dims[qid] = {k: {d: (float(v[d]) if isinstance(v, dict) and v.get(d) is not None
+                            else None) for d in ALL_DIMS}
+                     for k, v in sc.items()}
     return model, totals, dims, cats
 
 
@@ -327,26 +342,46 @@ def report(paths: List[str], out_path: str | None, exclude_cats: Sequence[str] =
     for mi, m in enumerate(models):
         print(f"\n[{m}]")
         for s in systems:
-            ds = {d: [] for d in DIMS}
+            ds = {d: [] for d in ALL_DIMS}
             for q in common_q:
                 if s in dims[mi].get(q, {}):
-                    for d in DIMS:
-                        ds[d].append(dims[mi][q][s][d])
+                    for d in ALL_DIMS:
+                        val = dims[mi][q][s].get(d)
+                        if val is not None:
+                            ds[d].append(val)
             means = {d: float(np.mean(v)) for d, v in ds.items() if v}
             dim_report.setdefault(m, {})[s] = means
             if means:
                 print("  {:12s} ".format(s) + "  ".join(
-                    f"{d}={means[d]:.2f}" for d in DIMS if d in means))
+                    f"{d}={means[d]:.2f}" for d in ALL_DIMS if d in means))
+
+    # ---- 5) 阶梯效用 U（快速评判，不作唯一结论）----
+    print("\n" + "=" * 78)
+    print("5) 阶梯效用 U（快速评判；四维分列仍为主结论）")
+    print("=" * 78)
+    print("  U = " + " + ".join(f"{w:.2f}×{d}" for d, w in UTILITY_WEIGHTS.items()))
+    utility_report = {}
+    for m in models:
+        print(f"\n[{m}]")
+        utility_report[m] = {}
+        for s in systems:
+            means = dim_report.get(m, {}).get(s, {})
+            if all(d in means for d in UTILITY_WEIGHTS):
+                u = float(sum(means[d] * w for d, w in UTILITY_WEIGHTS.items()))
+                utility_report[m][s] = round(u, 3)
+                print(f"  {s:12s} U={u:.3f}")
 
     payload = {
         "meta": {"judges": models, "systems": systems, "n_queries": len(common_q),
                  "n_queries_all": n_all, "excluded_categories": sorted(excluded),
                  "n_boot": N_BOOT, "seed": SEED,
-                 "inputs": paths},
+                 "inputs": paths,
+                 "utility_weights": UTILITY_WEIGHTS},
         "means": per_judge,
         "pairs": pair_stats,
         "consistency": cons,
         "dims": dim_report,
+        "utility": utility_report,
     }
     if out_path:
         p = ROOT / out_path

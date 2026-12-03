@@ -26,15 +26,17 @@ E5 实测三种意图召回的节点类型分布 TVD 仅 0.042–0.066，倾诉�
 事实依据），硬砍会连带砍掉证据。`floor` 把非目标类型压到 0.25/0.15，保留可达性，
 让类型只影响**排序与门限**，不做硬筛。
 
-关于 compile_frame 的局限
-------------------------
-`compile_frame` 是按目的文本里的**语义线索词**做映射，不看数据集里的 intent 标签，
-因此不构成标签泄漏；但它仍是手工词典，不是通用的帧推断器。论文里对应的验收项是
-「帧编译」（自由目的 → 帧），当前只用于验证**表示本身**是否能把检索分开。
+关于帧编译与 compile_frame
+--------------------------
+`frame_from_spec` 校验**独立的帧编译调用**（`InferenceEngine.infer_frame`，与目的推断
+分两次调用）的产物，是主路径。`compile_frame` 保留为**确定性兜底**：帧编译失败或调用方
+只注入了 purposes 时，按线索词映射到预置帧。两者都不读取数据集里的 intent 标签，
+因此不构成标签泄漏。
 """
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
@@ -134,12 +136,54 @@ _CUES: List[tuple] = [
 # 无任何线索命中时的空帧：types 全空 → 亲和恒为 1，等价于「不做类型约束」。
 NEUTRAL = PurposeFrame(name="neutral", types={}, relations={})
 
+_TYPE_KEYS = {t.value for t in NodeType}
+_REL_KEYS = {r.value for r in RelationType}
+
+
+def _clean_dist(raw, allowed) -> Dict[str, float]:
+    """把模型给出的 {枚举: 权重} 归一化：只留合法键、数值夹到 [0,1]、丢弃非数值。"""
+    if not isinstance(raw, dict):
+        return {}
+    out: Dict[str, float] = {}
+    for key, value in raw.items():
+        k = _key(key)
+        if k not in allowed:
+            continue
+        if isinstance(value, bool):
+            continue
+        try:
+            v = float(value)
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(v):
+            continue
+        v = min(1.0, max(0.0, v))
+        if v > 0:
+            out[k] = v
+    return out
+
+
+def frame_from_spec(spec, name: str = "inferred") -> PurposeFrame:
+    """把模型输出的帧规格（`{"types": {...}, "relations": {...}}`）转成 PurposeFrame。
+
+    与 `compile_frame` 的区别：这里不做任何语义映射，模型直接给出类型/关系分布，
+    本函数只做**校验与边界归一**（合法枚举、数值 0–1、全零/非法 → NEUTRAL）。
+    这样模型侧可以自由表述，落进检索侧时始终是同一个结构。
+    """
+    if not isinstance(spec, dict):
+        return NEUTRAL
+    types = _clean_dist(spec.get("types"), _TYPE_KEYS)
+    relations = _clean_dist(spec.get("relations"), _REL_KEYS)
+    if not types and not relations:
+        return NEUTRAL
+    return PurposeFrame(name=name, types=types, relations=relations)
+
 
 def compile_frame(purposes: List[str]) -> PurposeFrame:
     """从目的文本编译帧（线索词计数取最大者）。
 
-    这是**占位实现**：真正的帧编译（自由目的 → 类型/关系分布）应由模型完成，
-    见论文 §7.6。这里保持确定性，好让 E11 的差异只来自表示形态。
+    **兜底实现**：主路径是独立的帧编译调用（`infer_frame` → `frame_from_spec`）；
+    这里只在帧编译失败或调用方只给 purposes 时使用，好让旧调用方与消融实验保持确定性。
     """
     text = " ".join(p or "" for p in purposes)
     if not text.strip():

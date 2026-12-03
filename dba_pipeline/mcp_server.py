@@ -40,7 +40,7 @@ from typing import Optional
 # Package installed via pip
 
 from dba_pipeline.graph.memory_graph import MemoryGraph
-from dba_pipeline.core.purpose_frame import compile_frame
+from dba_pipeline.core.purpose_frame import compile_frame, frame_from_spec
 from dba_pipeline.graph.review import find_duplicate_candidates
 from dba_pipeline.kwindex import KeywordIndex, truncate_for_return
 from dba_pipeline.loader import load_graph, load_into
@@ -617,8 +617,10 @@ class DBAServer:
         - `max_peak_nodes`：峰值带输出上限（0 → None，不限制）；
         - `seed_cos_min`：种子余弦下限（0 → None，不设下限）。
 
-        开启 `ARIADNE_MCP_PURPOSE_FRAME=1` 时，先推断 purposes 再编译结构化目的帧；
-        显式注入 purpose 会跳过检索器内部推断，因此不会多一次 LLM 调用。
+        开启 `ARIADNE_MCP_PURPOSE_FRAME=1` 时，走两个**独立调用**：
+        1. `infer_purpose` 推断 purposes；2. `infer_frame` 把 purposes 编译成结构化帧。
+        两步分开是因为「用户想做什么」与「该偏向哪类内容」不是同一次生成；帧编译失败
+        时退回线索词词典。显式注入 purpose 会跳过检索器内部推断，但不会跳过帧编译。
         帧的三通道权重与「时段」强度分别来自 `ARIADNE_MCP_FRAME_WEIGHTS` /
         `ARIADNE_MCP_FRAME_ANCHOR`。
         """
@@ -631,6 +633,7 @@ class DBAServer:
             "seed_cos_min": (float(rp.get("seed_cos_min", 0.0)) or None),
         }
         if self.purpose_frame_enabled and self.retriever is not None:
+            info = {}
             try:
                 info = self.retriever.inference.infer_purpose(query)
                 purposes = list(info.get("purposes") or []) if isinstance(info, dict) else []
@@ -640,8 +643,18 @@ class DBAServer:
                 )
                 purposes = []
             if purposes:
+                spec = {}
+                try:
+                    spec = self.retriever.inference.infer_frame(purposes)
+                except Exception as e:
+                    logging.getLogger("mcp").warning(
+                        "帧编译失败，退回线索词词典: %s", e
+                    )
+                frame = frame_from_spec(spec)
+                if not (frame.types or frame.relations):
+                    frame = compile_frame(purposes)
                 kwargs["purpose"] = purposes
-                kwargs["purpose_frame"] = compile_frame(purposes)
+                kwargs["purpose_frame"] = frame
                 kwargs["frame_weights"] = self.frame_weights
                 if self.frame_anchor > 0:
                     kwargs["frame_anchor"] = self.frame_anchor

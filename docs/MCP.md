@@ -130,8 +130,9 @@ ARIADNE_MCP_PURPOSE_FRAME=1 ARIADNE_MCP_FRAME_WEIGHTS=0.55,0.35,0.10 \
     ariadne-mcp --yaml data.yaml ...
 ```
 
-开启后，检索前先推断 purposes 并编译 `PurposeFrame`（内容类型 / 关系类型 / 时段），
-显式注入目的会跳过内部推断，不增加 LLM 调用次数。
+开启后，检索前走两个**独立调用**：先 `infer_purpose` 推断 purposes，再由 `infer_frame`
+把 purposes 编译成 `PurposeFrame`（内容类型 / 关系类型）。两步不合并，便于单独校准
+帧编译质量；帧编译失败时退回线索词词典。该开关会让每次检索多两次 LLM 调用。
 
 `ARIADNE_MCP_FRAME_WEIGHTS` 接受逗号或分号分隔的三个非负浮点数，默认 `0.55,0.35,0.10`；
 retriever 内部会归一化。格式非法、含负值或和为 0 时告警并退回默认，不会带病启动。

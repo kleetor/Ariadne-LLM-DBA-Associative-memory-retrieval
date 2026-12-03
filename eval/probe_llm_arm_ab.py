@@ -454,8 +454,9 @@ def main() -> int:
     parser.add_argument("--arm-a-model", default=None, help="A 臂模型（默认沿用 .env 的 OPENAI_MODEL）")
     parser.add_argument("--arm-a-base", default=None, help="A 臂端点（默认沿用 .env）")
     parser.add_argument("--arm-a-key", default=None, help="A 臂密钥（默认沿用 .env）")
-    parser.add_argument("--arm-b-model", default=os.environ.get("GPT_MODEL") or "gpt-4o-mini",
-                        help="B 臂模型名（默认取 GPT_MODEL）")
+    parser.add_argument("--arm-b-model", default=os.environ.get("GPT_MODEL") or "gpt-5.6-luna",
+                        help="B 臂模型名（默认取 GPT_MODEL，回退 gpt-5.6-luna；"
+                             "gpt-4o-mini 已在当前渠道废弃）")
     parser.add_argument("--arm-b-base", default=os.environ.get("JUDGE_API_BASE"),
                         help="B 臂端点（默认取 JUDGE_API_BASE）")
     parser.add_argument("--arm-b-key", default=os.environ.get("JUDGE_API_KEY"),

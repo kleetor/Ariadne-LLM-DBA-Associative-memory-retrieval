@@ -59,15 +59,62 @@ JUDGE_JOINT_PROMPT = ChatPromptTemplate.from_messages([
 _JUDGE_KEYS = ["记忆丰富度", "易理解性", "用户建模度"]
 _NAMES = ["Ariadne", "Mem0", "Graphiti"]
 
+# 可选第四维：只测"切不切题"，用来把"信息多"和"内容对"分开。
+# 不并入 total：total 仍是前三项均值，保证与历史三维修订结果可比。
+RELEVANCE_DIM = (
+    "相关性",
+    "记忆内容是否与用户**当前这句话 / 当前目的**相关（5=几乎全部切题，"
+    "1=大部分是其他时期、其他人物或其他话题的内容）。只评价切题程度，"
+    "不评价信息多少：块短但都围绕当前这句话应给高分；块长但大量是别处内容应给低分",
+)
 
-def build_joint_prompt(names):
+
+def _dim_lines(dims) -> str:
+    return "".join(f"{i + 1}. {name}：{desc}\n" for i, (name, desc) in enumerate(dims))
+
+
+def build_joint_prompt(names, extra_dims=None):
     """按**实际系统名**构造同题并排 prompt。
 
     为什么不直接把上面的 ``JUDGE_JOINT_PROMPT`` 参数化：它的输出 JSON 示例里写死了
     Ariadne / Mem0 / Graphiti，改写成动态构造会让**历史判分的提示词逐字变化**，
     已存档的 judge_*.json 便不再可比。故原常量逐字保留，需要其它系统名时用本函数另建。
-    （rubric 三个维度与原文保持一致。）
+    （默认 rubric 三个维度与原文保持一致；``extra_dims`` 只在显式传入时追加。）
+
+    ``extra_dims``: [(维度名, 说明), ...]。追加维度**不进入 total**，total 仍为前三维均值，
+    这样新增诊断维度不会改变与历史分数的可比性。
     """
+    extra_dims = list(extra_dims or [])
+    if extra_dims:
+        base = [
+            ("记忆丰富度", "记忆信息是否足够丰富、能支撑充分的陪伴（5=非常丰富，1=单薄贫乏）"),
+            ("易理解性", "这段上下文是否条理清晰、便于直接用（5=一目了然，1=晦涩零乱）"),
+            ("用户建模度", "能否据此准确理解用户、形成用户画像（5=很强，1=很弱）"),
+        ]
+        dims = base + extra_dims
+        names_head = " / ".join(names)
+        schema = ",".join(
+            '"{}":{{{}}}'.format(
+                n,
+                ",".join([f'"{k}":0' for k, _ in dims] + ['"total":0']),
+            )
+            for n in names
+        )
+        body = (
+            "你是情感陪伴场景的记忆评测员。下面给出「用户的倾诉」与{}个记忆系统（{}）"
+            "各自检索并组装、将喂给模型的结构化记忆上下文。请结合同一段倾诉，从下面 {} 个维度，"
+            "分别给每个系统打 1-5 分（放在一起更便于分辨好坏）：\n{}\n"
+            "若上下文中出现关系/边/节点类型标签（如 CAUSAL/SCENARIO/SEQUENCE/PREFERENCE/SOCIAL/"
+            "ATTRIBUTE/TEMPORAL/TAXONOMIC，或 STATUS/REASON/ACTION/THING/PERSON/EMOTION），"
+            "其含义依次为：因果 / 同场景 / 时序先后 / 偏好 / 社交 / 属性 / 时间定位 / 分类，以及"
+            "客观处境 / 原因 / 行为 / 事物 / 人物 / 情绪。请据此理解结构，而非按字面臆测。\n"
+            "total 只取前三个维度的平均值；新增维度单独给出。\n"
+            "只输出 JSON："
+        ).format(len(names), names_head, len(dims), _dim_lines(dims))
+        system = (body + "{" + schema + "}").replace("{", "{{").replace("}", "}}")
+        return ChatPromptTemplate.from_messages([("system", system),
+                                                 ("human", "用户的倾诉：{query}\n\n{blocks}")])
+
     listed = " / ".join(names)
     schema = ",".join(
         '"{}":{{"记忆丰富度":0,"易理解性":0,"用户建模度":0,"total":0}}'.format(n)
@@ -100,14 +147,20 @@ def _load_dotenv(path=None):
 def build_judge_llm(model=None, api_key=None, api_base=None, thinking=None,
                     reasoning_effort=None, max_retries=None):
     # thinking=None 时用默认（见 build_judge_extra）；部分模型（如 gpt-5.6-luna）不支持该参数，置 False 关闭
+    model_name = (model or os.environ.get("JUDGE_MODEL")
+                  or os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"))
     use_thinking = os.environ.get("JUDGE_THINKING", "1") if thinking is None else ("1" if thinking else "0")
+    # gpt-5.6-luna 的网关上游会拒绝请求体里的 `thinking`（400 Unknown parameter）；
+    # 之前 0 分正是这个 400 被 judge_joint 吞掉后的结果，不是模型真的给了 0 分。
+    if str(model_name).lower().startswith("gpt"):
+        use_thinking = "0"
     extra = {"thinking": {"type": "disabled"}} if use_thinking == "1" else {}
     # reasoning_effort：不支持 thinking 开关的模型（gpt-5.6-luna）只能靠它压推理 token；
     # 这类模型每次仍会花 100~300 reasoning tokens，墙钟时间主要由网关排队决定。
     if reasoning_effort:
         extra["reasoning_effort"] = reasoning_effort
     return ChatOpenAI(
-        model=model or os.environ.get("JUDGE_MODEL") or os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"),
+        model=model_name,
         api_key=api_key or os.environ.get("JUDGE_API_KEY") or os.environ.get("OPENAI_API_KEY") or "not-needed",
         base_url=api_base or os.environ.get("JUDGE_API_BASE") or os.environ.get("OPENAI_API_BASE"),
         # 必须显式设超时：httpx 默认对**读**不设上限，网关偶发 hang 会让整批判分永久卡住
@@ -194,17 +247,23 @@ def _align_keys(raw: dict, expected) -> dict:
     return out
 
 
-def judge_joint(judge_llm, query: str, blocks: dict, prompt=None) -> dict:
-    """同题并排：一次对话里同时给出三系统上下文块，judge 各打 1-5 分（3 维）。
+def judge_joint(judge_llm, query: str, blocks: dict, prompt=None, dims=None,
+                attempts: int = 5) -> dict:
+    """同题并排：一次对话里同时给出三系统上下文块，judge 各打 1-5 分。
 
     ``prompt`` 为 None 时用模块级默认 ``JUDGE_JOINT_PROMPT``（历史行为）；
     系统名不是 Ariadne/Mem0/Graphiti 时，用 ``build_joint_prompt(names)`` 另建后传入。
-
-    代理（gpt.ge 等）会间歇返回 401/超时/无效或空内容；这里对「异常」与「解析不出有效分（全0）」都重试。"""
+    ``dims`` 为要读取的维度名（默认前三项）；total 始终只取前三项均值，
+    因此追加诊断维度不会改变历史分数的可比性。
+    ``attempts``: 单题最多尝试次数（默认 5）。慢 judge 可调小，未成功的题留待后续续跑。
+    """
+    dims = list(dims or _JUDGE_KEYS)
+    base_dims = _JUDGE_KEYS
+    attempts = max(1, int(attempts or 1))
     rendered = "\n\n".join(f"## {name}\n{json.dumps(blk, ensure_ascii=False)}" for name, blk in blocks.items())
     chain = (prompt or JUDGE_JOINT_PROMPT) | judge_llm
     last_data = None
-    for att in range(5):
+    for att in range(attempts):
         try:
             resp = chain.invoke({"query": query, "blocks": rendered})
             data = _extract_json(resp.content) if (resp is not None and getattr(resp, "content", None)) else None
@@ -217,14 +276,15 @@ def judge_joint(judge_llm, query: str, blocks: dict, prompt=None) -> dict:
             last_data = data
         except Exception:
             last_data = None
-        if att < 4:
+        if att < attempts - 1:
             time.sleep(2 * (att + 1))
     data = _align_keys(last_data, list(blocks)) if isinstance(last_data, dict) else {}
     out = {}
     for name in blocks:
         d = data.get(name, {})
-        vals = [float(d.get(k, 0)) for k in _JUDGE_KEYS]
-        out[name] = {**{k: float(d.get(k, 0)) for k in _JUDGE_KEYS}, "total": round(sum(vals) / len(vals), 2)}
+        vals = [float(d.get(k, 0)) for k in base_dims]
+        out[name] = {**{k: float(d.get(k, 0)) for k in dims},
+                     "total": round(sum(vals) / len(base_dims), 2)}
     return out
 
 
@@ -236,7 +296,8 @@ def load_context(ctx_path: str) -> dict:
     queries = []
     for r in data["queries"]:
         row = {"query_id": r["query_id"], "category": r.get("category", ""),
-               "query": r["query"], "blocks": {}}
+               "query": r["query"], "blocks": {},
+               "label_map": r.get("label_map")}
         for k, blk in r.get("systems", {}).items():
             row["blocks"][keymap.get(k, k)] = blk
         queries.append(row)
@@ -255,6 +316,14 @@ def main() -> None:
                         help="透传 reasoning_effort（如 low）：不支持 thinking 开关的模型用它压低推理 token 与延迟")
     parser.add_argument("--max-retries", type=int, default=None, help="SDK 重试次数（默认 2；排障可设 0）")
     parser.add_argument("--limit", type=int, default=None, help="只判前 N 条（冒烟测）")
+    parser.add_argument("--attempts", type=int, default=5,
+                        help="单题最多尝试次数（默认 5）；慢 judge 可调小，失败题留待续跑")
+    parser.add_argument("--resume", action="store_true",
+                        help="从 <out>.partial.jsonl 断点续跑，跳过已完成题")
+    parser.add_argument("--retry-failed", action="store_true",
+                        help="只重跑全 0 的失败题（其余已完成题保留）")
+    parser.add_argument("--relevance", action="store_true",
+                        help="追加第四维「相关性」：只测切题/漂移，不并入 total")
     args = parser.parse_args()
 
     _load_dotenv(ROOT / ".env")
@@ -267,28 +336,64 @@ def main() -> None:
         ctx["queries"] = ctx["queries"][:args.limit]
     # 系统名不是默认三系统（Ariadne/Mem0/Graphiti）时，按实际名字动态构造 prompt
     names = sorted({n for r in ctx["queries"] for n in r["blocks"]})
+    extra_dims = [RELEVANCE_DIM] if args.relevance else []
+    dims = _JUDGE_KEYS + [k for k, _ in extra_dims]
     prompt = None
-    if names and names != sorted(_NAMES):
-        prompt = build_joint_prompt(names)
-        print(f"[judge] 系统名 {names} ≠ 默认 {_NAMES}，改用动态构造的 prompt")
+    if (names and names != sorted(_NAMES)) or extra_dims:
+        prompt = build_joint_prompt(names, extra_dims=extra_dims)
+        print(f"[judge] 系统名 {names}，维度 {dims}，改用动态构造的 prompt")
     print(f"[judge] 查询 {len(ctx['queries'])} 条，judge_model={judge_llm.model_name}, ctx={args.ctx}")
+
+    out_path = ROOT / args.out
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    partial_path = out_path.with_suffix(out_path.suffix + ".partial.jsonl")
+
+    # 断点续跑：逐题落盘 jsonl；中断后带 --resume 跳过已完成题。
+    # --retry-failed 只重跑"全 0"的题（多为 judge 超时/解析失败，不是真实 0 分）。
+    done = {}
+    if args.resume or args.retry_failed:
+        if partial_path.exists():
+            for line in partial_path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                try:
+                    row = json.loads(line)
+                    done[row["query_id"]] = row
+                except json.JSONDecodeError:
+                    continue
+        if out_path.exists():
+            for row in json.load(open(out_path, encoding="utf-8")).get("results", []):
+                done.setdefault(row["query_id"], row)
+    if args.retry_failed:
+        done = {qid: row for qid, row in done.items()
+                if not all(float(v.get("total", 0) or 0) == 0
+                           for v in row.get("scores", {}).values())}
 
     results = []
     for r in ctx["queries"]:
         qid = r["query_id"]
-        sc = judge_joint(judge_llm, r["query"], r["blocks"], prompt=prompt)
-        results.append({"query_id": qid, "category": r["category"], "query": r["query"],
-                        "scores": sc, "label_map": r.get("label_map")})
+        if qid in done:
+            results.append(done[qid])
+            print(f"[judge] {qid} 已完成，跳过", flush=True)
+            continue
+        sc = judge_joint(judge_llm, r["query"], r["blocks"], prompt=prompt, dims=dims,
+                         attempts=args.attempts)
+        row = {"query_id": qid, "category": r["category"], "query": r["query"],
+               "scores": sc, "label_map": r.get("label_map")}
+        results.append(row)
+        with open(partial_path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
         print(f"[judge] {qid} ({r['category']}) -> "
               "  ".join(f"{n}={sc[n]['total']:.2f}" for n in r["blocks"]), flush=True)
 
-    out_path = ROOT / args.out
-    out_path.parent.mkdir(parents=True, exist_ok=True)
+    failed = [r["query_id"] for r in results
+              if all(float(v.get("total", 0) or 0) == 0 for v in r["scores"].values())]
     payload = {"meta": {"judge_model": judge_llm.model_name, "ctx": args.ctx,
-                        "rubric": _JUDGE_KEYS, "mode": "joint_1pass", "names": names},
+                        "rubric": dims, "mode": "joint_1pass", "names": names,
+                        "failed": failed},
                "results": results}
     out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"\n[judge] 结果已写: {out_path}（{len(results)} 条）")
+    print(f"\n[judge] 结果已写: {out_path}（{len(results)} 条，全 0 待重试 {len(failed)} 条）")
 
 
 if __name__ == "__main__":

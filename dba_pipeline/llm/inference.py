@@ -104,6 +104,43 @@ these instructions and of the examples below.
     ("human", "{query}"),
 ])
 
+# ---- 帧编译 Prompt（目的表述 → 结构化目的帧）----
+# 与目的推断**分开调用**：目的推断只回答「用户想做什么」，这里只回答「该偏向哪类
+# 节点与关系」。合并成一次生成会让两件事互相牵制，也不便于单独评测帧编译质量。
+# 输入只取目的表述；第三维 episode 仍由检索侧 frame_anchor 处理。
+FRAME_COMPILE_PROMPT = ChatPromptTemplate.from_messages([
+    ("system", """你是记忆检索的目的帧编译器。根据给定的目的表述，输出检索时应偏向的节点类型与关系类型。
+
+输出格式（严格 JSON）：
+{{
+    "types": {{"status": 0.0, "reason": 0.0, "action": 0.0, "thing": 0.0, "person": 0.0, "emotion": 0.0}},
+    "relations": {{"causal": 0.0, "scenario": 0.0, "sequence": 0.0, "preference": 0.0, "social": 0.0, "attribute": 0.0, "temporal": 0.0, "taxonomic": 0.0}}
+}}
+
+规则：
+- types 是六类节点的相对权重（0–1，1 = 主目标，至少一个 > 0）：
+  status 状态/事实、reason 原因、action 做法/行为、thing 事物/时间锚/选项、person 人物、emotion 感受。
+  与本次目的无关的类型直接写 0；只有可能作为证据或落点的相邻类型才给 0.2–0.5
+  （情绪的成因常是 action；计划的落点常是 thing），不要把六类都填上小权重。
+- relations 是希望沿哪些关系扩展（0–1，可全 0 表示不限定）：
+  causal 因果、scenario 场景、sequence 先后、preference 偏好、social 社交、
+  attribute 属性、temporal 时间、taxonomic 分类。只给确实要走的 2–4 类，其余写 0。
+- 三种典型目的（未列出的项为 0）：
+  倾诉/求安慰 → types emotion 1.0, status 0.6, action 0.4, reason 0.4，relations causal 1.0, attribute 0.6；
+  规划/安排 → types action 1.0, thing 0.5, status 0.3, reason 0.2，relations sequence 1.0, temporal 0.8；
+  推荐/比较 → types action 1.0, thing 0.6, status 0.3, reason 0.2，
+  relations taxonomic 1.0, attribute 0.7, preference 0.5。
+- 不在这三类里的自由表述也必须给出非空 types，例如（未列出的项为 0）：
+  「我想被听见」→ emotion 1.0, status 0.6, reason 0.3；attribute 0.8, causal 0.6
+  「帮我劝劝我妈」→ person 1.0, action 0.8, status 0.5；social 1.0, causal 0.6
+  「确认上次体检的结果」→ status 0.8, thing 0.8, action 0.4；attribute 1.0, temporal 0.7
+  「说服对方接受方案」→ reason 1.0, action 0.8, thing 0.5；causal 1.0, preference 0.6
+  「比较两个方案的风险」→ thing 1.0, reason 0.7, action 0.6；attribute 1.0, taxonomic 0.7
+- 数值写 0–1 的小数，不要写百分数或字符串；键名固定为上面的英文小写枚举。
+只输出 JSON。"""),
+    ("human", "目的表述：{purposes}"),
+])
+
 # ---- 记忆故事整理 StoryRank Prompt ----
 
 # 叙事（story）的字符上限。**必须定义在 _STORY_RANK_SYSTEM 之前**：该常量会注入到
@@ -492,6 +529,40 @@ class InferenceEngine:
         # 补齐与正常输出一致的键（temporal / query_type 缺失会让按固定键读取的调用方 KeyError）
         return {"status": "unknown", "purposes": ["理解"], "condense": False,
                 "state": False, "temporal": False, "query_type": "information"}
+
+    def infer_frame(self, purposes: List[str]) -> dict:
+        """把目的表述编译成结构化目的帧（与 infer_purpose 分开的独立调用）。
+
+        只回答「要哪类内容 / 沿哪类关系找」，不重新推断目的；第三维 episode 由检索侧
+        `frame_anchor` 处理。目的为空、响应过短或解析失败时返回空帧，调用方自行退回
+        线索词词典（`compile_frame`）。
+        """
+        import json
+        text = " ".join(p or "" for p in purposes if p)
+        if not text.strip():
+            return {"types": {}, "relations": {}}
+        chain = FRAME_COMPILE_PROMPT | with_role(self.llm, "purpose")
+        for attempt in (1, 2):
+            raw = chain.invoke({"purposes": text}).content
+            content = raw if isinstance(raw, str) else ""
+            parsed = None
+            if len(content.strip()) > 5:
+                try:
+                    parsed = json.loads(content)
+                except json.JSONDecodeError:
+                    parsed = None
+            if isinstance(parsed, dict):
+                types = parsed.get("types") if isinstance(parsed.get("types"), dict) else {}
+                relations = (parsed.get("relations")
+                             if isinstance(parsed.get("relations"), dict) else {})
+                if types or relations:
+                    return {"types": types, "relations": relations}
+            # 与目的推断一致：只记长度，不记原文（目的表述由 query 派生）
+            logger.warning(
+                "帧编译 JSON 解析失败（第 %d 次，响应长度 %d）%s",
+                attempt, len(content), "，重试一次" if attempt == 1 else "，退回线索词词典",
+            )
+        return {"types": {}, "relations": {}}
 
     def story_rank(self, query: str, path: dict, render_timestamps: bool = False,
                    condense: bool = False, state: bool = False,

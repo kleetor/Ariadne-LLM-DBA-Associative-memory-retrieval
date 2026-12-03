@@ -1,15 +1,16 @@
 # 评测复现说明
 
 本目录是论文 **Purpose-Driven Associative Retrieval: Building a User-Modeling Context from a
-Memory Graph**（v0.5.2，2026-12-03）的评测代码与归档产物。论文把评测对象定义为“系统喂给下游
+Memory Graph**（v0.5.3，2026-12-03）的评测代码与归档产物。论文把评测对象定义为“系统喂给下游
 模型的结构化记忆上下文块”，主指标是三个 LLM judge 的同题并排四维 1–5 分，检索侧指标只作机制诊断。
 
-> 当前稿：v0.5.2（2026-12-03），已归档。
-> 预印本 v0.5.2 DOI [10.5281/zenodo.24781087](https://doi.org/10.5281/zenodo.24781087)
+> 当前稿：v0.5.3（2026-12-03），逐维重算版，尚未归档。
+> 最近归档：预印本 v0.5.2 DOI [10.5281/zenodo.24781087](https://doi.org/10.5281/zenodo.24781087)
 > （concept DOI [10.5281/zenodo.24372784](https://doi.org/10.5281/zenodo.24372784)）；
 > 本仓库 v0.5.2 快照 DOI [10.5281/zenodo.24781174](https://doi.org/10.5281/zenodo.24781174)
 > （concept DOI [10.5281/zenodo.24372786](https://doi.org/10.5281/zenodo.24372786)）。
-> 历史版本：预印本 v0.5.1 [10.5281/zenodo.24373015](https://doi.org/10.5281/zenodo.24373015)、
+> v0.5.3 归档后将沿用上述 concept DOI 并生成新的版本 DOI。
+> 更早：预印本 v0.5.1 [10.5281/zenodo.24373015](https://doi.org/10.5281/zenodo.24373015)、
 > 仓库 v0.5.1 [10.5281/zenodo.24373025](https://doi.org/10.5281/zenodo.24373025)。
 
 ## 1. 环境
@@ -55,6 +56,8 @@ P@K / R@all 作主指标。
 python -m eval.judge_comprehensive --ctx <ctx.json> --out <judge.json>
 # 统计（bootstrap CI + Wilcoxon + κ/ICC/Spearman；同时输出四维分列与阶梯效用 utility）
 python -m eval.stats_report --judge <judge1.json> <judge2.json> ... --out <stats.json>
+# 逐维报表（E1/E3/E4/E5/E16 的逐维 CI、配对检验、逐维信度）：
+python -m eval.dim_report   # -> eval/outputs/dim_report.json
 ```
 
 > `utility` 使用 `U = 0.40×丰富度 + 0.30×建模度 + 0.20×相关性 + 0.10×易理解性`，仅作

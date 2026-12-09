@@ -40,7 +40,7 @@ E5_DIMS = ["意图贴合度", "记忆丰富度", "易理解性", "用户建模�
 # 文件名里的 judge 简称
 JUDGE_KEYS = {
     "qwen": "qwen3.8-flash",
-    "deepseek": "deepseek-v4-flash",
+    "deepseek": "deepseek-flash",
     "gpt": "gpt-5.6-luna",
     "gpt_common": "gpt-5.6-luna",
 }

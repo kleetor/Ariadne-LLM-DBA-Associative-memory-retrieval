@@ -62,7 +62,7 @@ JUDGE_PROMPT = ChatPromptTemplate.from_messages([
 def build_reply_llm():
     """回复 LLM：默认用 OPENAI_*，可用 REPLY_* 覆盖（换模型以解耦）。"""
     return ChatOpenAI(
-        model=os.environ.get("REPLY_MODEL") or os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"),
+        model=os.environ.get("REPLY_MODEL") or os.environ.get("OPENAI_MODEL", "deepseek-flash"),
         api_key=os.environ.get("REPLY_API_KEY") or os.environ.get("OPENAI_API_KEY") or "not-needed",
         base_url=os.environ.get("REPLY_API_BASE") or os.environ.get("OPENAI_API_BASE"),
         temperature=0.9,
@@ -75,7 +75,7 @@ def build_judge_llm():
     """判分 judge：默认用 OPENAI_*，可用 JUDGE_* 覆盖。
     注意：judge 与回复模型同源会放大自偏好（天花板/无区分度），建议用独立模型消除。"""
     return ChatOpenAI(
-        model=os.environ.get("JUDGE_MODEL") or os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"),
+        model=os.environ.get("JUDGE_MODEL") or os.environ.get("OPENAI_MODEL", "deepseek-flash"),
         api_key=os.environ.get("JUDGE_API_KEY") or os.environ.get("OPENAI_API_KEY") or "not-needed",
         base_url=os.environ.get("JUDGE_API_BASE") or os.environ.get("OPENAI_API_BASE"),
         temperature=0,

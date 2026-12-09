@@ -103,7 +103,7 @@ PROMPT = ChatPromptTemplate.from_messages([
 
 def _llm() -> ChatOpenAI:
     return ChatOpenAI(
-        model=os.environ.get("E10_MODEL") or "deepseek-v4-flash",
+        model=os.environ.get("E10_MODEL") or "deepseek-flash",
         api_key=os.environ.get("JUDGE_API_KEY") or os.environ.get("OPENAI_API_KEY") or "x",
         base_url=os.environ.get("JUDGE_API_BASE"),
         http_client=httpx.Client(trust_env=False, timeout=httpx.Timeout(180.0, connect=15.0)),

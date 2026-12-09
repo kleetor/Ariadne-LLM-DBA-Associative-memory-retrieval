@@ -1,4 +1,9 @@
-# PAR v0.1.5v3 计划（必要性审计后）
+# PAR v0.1.5v3 计划（必要性审计后，已归档）
+
+> **状态：已归档（2026-12-05）。**
+> 归档理由：E16、E4 两批等规模与论文 v0.5.3 同步已完成；U 敏感性与低相关 A/B 审计经复核取消；
+> 峰值带被确认为空对照（δ=0.10 约为 μ 极差的 2 倍，E3 中 67/70 题带比=1.0）。
+> 未完成/新增事项已转入 `docs/PAR_V015_V4_PLAN_20261205.md`，本文件仅作历史记录，不再更新。
 
 日期：2026-12-02
 前身：`docs/archive/PAR_V015_V2_PLAN_20261201_ARCHIVED.md`（已归档）
@@ -111,7 +116,8 @@
 
 ## 5. 交付物
 
-- 本计划：`docs/PAR_V015_V3_PLAN_20261202.md`
+- 本计划（已归档）：`docs/archive/PAR_V015_V3_PLAN_20261202_ARCHIVED.md`
+- 后继计划：`docs/PAR_V015_V4_PLAN_20261205.md`
 - 归档：`docs/archive/PAR_V015_V2_PLAN_20261201_ARCHIVED.md`
 - 新实验：`eval/outputs/e16/`
 - 等规模：`eval/outputs/e4/stats_*_equal_size.json`

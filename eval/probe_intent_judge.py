@@ -60,7 +60,7 @@ def main() -> int:
     args = ap.parse_args()
     _load_dotenv(ROOT / ".env")
     if args.line == "deepseek":
-        model = os.environ.get("OPENAI_MODEL", "deepseek-v4-flash")
+        model = os.environ.get("OPENAI_MODEL", "deepseek-flash")
         base = os.environ.get("OPENAI_API_BASE")
         key = os.environ.get("OPENAI_API_KEY") or "not-needed"
     else:

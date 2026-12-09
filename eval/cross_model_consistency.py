@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 
 FILES = {
     "qwen3.8-flash": "eval/outputs/judge_comprehensive.json",
-    "deepseek-v4-flash": "eval/outputs/judge_deepseek.json",
+    "deepseek-flash": "eval/outputs/judge_deepseek.json",
     "gemini-3.7-flash": "eval/outputs/judge_gemini.json",
     "gpt-5.6-luna": "eval/outputs/judge_gpt.json",
     "glm-4-flash": "eval/outputs/judge_glm.json",
@@ -32,7 +32,7 @@ FILES = {
 # 带区域标注：zh=中文/国产模型, en=国外模型（用于分析语言/文化偏差）
 REGION = {
     "qwen3.8-flash": "zh",
-    "deepseek-v4-flash": "zh",
+    "deepseek-flash": "zh",
     "gemini-3.7-flash": "en",
     "gpt-5.6-luna": "en",
     "glm-4-flash": "zh",

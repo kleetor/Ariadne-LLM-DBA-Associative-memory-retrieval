@@ -60,7 +60,7 @@ JUDGE_JOINT_PROMPT = ChatPromptTemplate.from_messages([
 
 def build_judge_llm():
     return ChatOpenAI(
-        model=os.environ.get("JUDGE_MODEL") or os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"),
+        model=os.environ.get("JUDGE_MODEL") or os.environ.get("OPENAI_MODEL", "deepseek-flash"),
         api_key=os.environ.get("JUDGE_API_KEY") or os.environ.get("OPENAI_API_KEY") or "not-needed",
         base_url=os.environ.get("JUDGE_API_BASE") or os.environ.get("OPENAI_API_BASE"),
         http_client=httpx.Client(trust_env=False),  # 绕开系统代理直连 judge 端点
@@ -155,7 +155,7 @@ def main() -> None:
             "collection_name": "sys_cmp", "path": str(mem_dir),
             "embedding_model_dims": 1024, "on_disk": True}},
         "llm": {"provider": "openai", "config": {
-            "model": os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"), "temperature": 0,
+            "model": os.environ.get("OPENAI_MODEL", "deepseek-flash"), "temperature": 0,
             "api_key": os.environ.get("OPENAI_API_KEY") or "not-needed",
             "openai_base_url": os.environ.get("OPENAI_API_BASE")}},
         "embedder": {"provider": "huggingface", "config": {

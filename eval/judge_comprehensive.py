@@ -144,11 +144,16 @@ def _load_dotenv(path=None):
     load_dotenv(path or ROOT / ".env")
 
 
+def _is_deepseek_model(model_name: str) -> bool:
+    """判断模型名是否属于 deepseek 系——deepseek 官网 API 路由。"""
+    return str(model_name).lower().startswith("deepseek")
+
+
 def build_judge_llm(model=None, api_key=None, api_base=None, thinking=None,
                     reasoning_effort=None, max_retries=None):
     # thinking=None 时用默认（见 build_judge_extra）；部分模型（如 gpt-5.6-luna）不支持该参数，置 False 关闭
     model_name = (model or os.environ.get("JUDGE_MODEL")
-                  or os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"))
+                  or os.environ.get("OPENAI_MODEL", "deepseek-flash"))
     use_thinking = os.environ.get("JUDGE_THINKING", "1") if thinking is None else ("1" if thinking else "0")
     # gpt-5.6-luna 的网关上游会拒绝请求体里的 `thinking`（400 Unknown parameter）；
     # 之前 0 分正是这个 400 被 judge_joint 吞掉后的结果，不是模型真的给了 0 分。
@@ -159,10 +164,22 @@ def build_judge_llm(model=None, api_key=None, api_base=None, thinking=None,
     # 这类模型每次仍会花 100~300 reasoning tokens，墙钟时间主要由网关排队决定。
     if reasoning_effort:
         extra["reasoning_effort"] = reasoning_effort
+
+    # === API 路由 ===
+    # deepseek 系模型 → 走官网（OPENAI_API_BASE/KEY），不再走 gpt.ge
+    # 其他模型（qwen/gemini/gpt 等）→ 走 JUDGE_API_BASE/KEY 聚合网关
+    is_deepseek = _is_deepseek_model(model_name)
+    if api_key is None:
+        api_key = (os.environ.get("OPENAI_API_KEY") if is_deepseek
+                   else os.environ.get("JUDGE_API_KEY") or os.environ.get("OPENAI_API_KEY"))
+    if api_base is None:
+        api_base = (os.environ.get("OPENAI_API_BASE") if is_deepseek
+                    else os.environ.get("JUDGE_API_BASE") or os.environ.get("OPENAI_API_BASE"))
+
     return ChatOpenAI(
         model=model_name,
-        api_key=api_key or os.environ.get("JUDGE_API_KEY") or os.environ.get("OPENAI_API_KEY") or "not-needed",
-        base_url=api_base or os.environ.get("JUDGE_API_BASE") or os.environ.get("OPENAI_API_BASE"),
+        api_key=api_key or "not-needed",
+        base_url=api_base,
         # 必须显式设超时：httpx 默认对**读**不设上限，网关偶发 hang 会让整批判分永久卡住
         # （实测 gemini 在 q57 之后停摆 76 分钟、无任何报错）。读超时给 180s，足以覆盖最慢的单题。
         http_client=httpx.Client(trust_env=False,

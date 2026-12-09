@@ -77,7 +77,7 @@ severity：major = 会让下游回答出错或答非所问；minor = 影响有�
 
 def build_llm(model: str | None, api_key: str | None, api_base: str | None):
     return ChatOpenAI(
-        model=model or os.environ.get("JUDGE_MODEL2") or "deepseek-v4-flash",
+        model=model or os.environ.get("JUDGE_MODEL2") or "deepseek-flash",
         api_key=api_key or os.environ.get("JUDGE_API_KEY") or "not-needed",
         base_url=api_base or os.environ.get("JUDGE_API_BASE"),
         http_client=httpx.Client(trust_env=False,
@@ -97,7 +97,7 @@ def main() -> int:
     ap.add_argument("--yaml", default="data/dba_eval/comprehensive_gold.yaml",
                     help="构建检索器用的图（与 E1 同一张）")
     ap.add_argument("--out", default="eval/outputs/e9/failure_taxonomy.json")
-    ap.add_argument("--model", default="deepseek-v4-flash")
+    ap.add_argument("--model", default="deepseek-flash")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--no-retrieval", action="store_true",
                     help="跳过重新检索（此时无法判定 over_story，只作调试用）")

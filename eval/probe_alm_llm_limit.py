@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 load_dotenv(ROOT / ".env.alm", override=True)
 
-MODEL = os.environ.get("OPENAI_MODEL") or "deepseek-v4-flash"
+MODEL = os.environ.get("OPENAI_MODEL") or "deepseek-flash"
 BASE = (os.environ.get("OPENAI_API_BASE") or "").rstrip("/")
 KEY = os.environ.get("OPENAI_API_KEY") or ""
 URL = f"{BASE}/chat/completions"

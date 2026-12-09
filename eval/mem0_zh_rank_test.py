@@ -87,7 +87,7 @@ def build_config(store: str, collection: str) -> dict:
     llm = {
         "provider": "openai",
         "config": {
-            "model": os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"),
+            "model": os.environ.get("OPENAI_MODEL", "deepseek-flash"),
             "temperature": 0,
             "api_key": os.environ.get("OPENAI_API_KEY", "not-needed"),
             "openai_base_url": os.environ.get("OPENAI_API_BASE"),

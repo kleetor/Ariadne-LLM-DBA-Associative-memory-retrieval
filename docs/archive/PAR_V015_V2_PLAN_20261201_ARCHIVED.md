@@ -3,7 +3,7 @@
 > **状态：已归档（2026-12-02）。**
 > 归档理由：已确认 E4 目的推断是“相关性换丰富度/建模度”的取舍；新增相关性维度并完成
 > 四维 judge 与检索类实验重跑；帧机制退役。未完成任务已转入
-> `docs/PAR_V015_V3_PLAN_20261202.md`，本文件仅作历史记录，不再更新。
+> `docs/archive/PAR_V015_V3_PLAN_20261202_ARCHIVED.md`，本文件仅作历史记录，不再更新。
 
 日期：2026-12-01
 范围：评测协议（judge 指标）、旧代码影响实验的重跑、目的推断机制的作用证明。
@@ -513,7 +513,7 @@ U 的最优点在哪里**。
 ## 6. 交付物
 
 - 本计划（已归档）：`docs/archive/PAR_V015_V2_PLAN_20261201_ARCHIVED.md`
-- 后继计划：`docs/PAR_V015_V3_PLAN_20261202.md`
+- 后继计划：`docs/archive/PAR_V015_V3_PLAN_20261202_ARCHIVED.md`
 - 评测协议：`eval/metrics_local.py`（T1 指标）、`eval/judge_comprehensive.py`（relevance-only 抽样）、`eval/stats_report.py`（T1 主表 + T2 附表）、等规模截断脚本。
 - 重跑产物：`eval/outputs/**/*_current.json` 与 `eval/outputs/README.md` 台账。
 - 论文修改：`docs/paper/latex/main.tex`、`docs/thesis/*`、`docs/paper/PAR-paper-zh.md` 对应章节。

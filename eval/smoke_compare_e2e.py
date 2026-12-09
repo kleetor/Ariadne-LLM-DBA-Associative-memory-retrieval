@@ -60,7 +60,7 @@ JUDGE_RAW_PROMPT = ChatPromptTemplate.from_messages([
 def build_judge_llm():
     """判分 judge：JUDGE_*，回退 OPENAI_*；temperature=0（检索确定态，单次判分即可）。"""
     return ChatOpenAI(
-        model=os.environ.get("JUDGE_MODEL") or os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"),
+        model=os.environ.get("JUDGE_MODEL") or os.environ.get("OPENAI_MODEL", "deepseek-flash"),
         api_key=os.environ.get("JUDGE_API_KEY") or os.environ.get("OPENAI_API_KEY") or "not-needed",
         base_url=os.environ.get("JUDGE_API_BASE") or os.environ.get("OPENAI_API_BASE"),
         http_client=httpx.Client(trust_env=False),  # 绕过系统/环境代理，直连 judge 端点
@@ -120,7 +120,7 @@ def main() -> None:
             "collection_name": "smoke_cmp", "path": str(ROOT / "eval/.cache/mem0_qdrant_zh"),
             "embedding_model_dims": 1024, "on_disk": True}},
         "llm": {"provider": "openai", "config": {
-            "model": os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"), "temperature": 0,
+            "model": os.environ.get("OPENAI_MODEL", "deepseek-flash"), "temperature": 0,
             "api_key": os.environ.get("OPENAI_API_KEY") or "not-needed",
             "openai_base_url": os.environ.get("OPENAI_API_BASE")}},
         "embedder": {"provider": "huggingface", "config": {

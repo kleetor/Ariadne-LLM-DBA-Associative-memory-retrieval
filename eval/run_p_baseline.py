@@ -119,7 +119,7 @@ def build_retriever(yaml_path: str, llm_model: str = None, temperature: float = 
             _seed_vector_cache(vector_store, mem_ids, contents, cache_key=vector_cache_key)
 
     llm = ChatOpenAI(
-        model=llm_model or os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"),
+        model=llm_model or os.environ.get("OPENAI_MODEL", "deepseek-flash"),
         api_key=os.environ.get("OPENAI_API_KEY") or "not-needed",
         base_url=os.environ.get("OPENAI_API_BASE"),
         temperature=temperature,

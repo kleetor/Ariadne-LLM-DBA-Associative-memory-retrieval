@@ -163,7 +163,7 @@ def main() -> None:
     from langchain_openai import ChatOpenAI
 
     llm = ChatOpenAI(
-        model=os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"),
+        model=os.environ.get("OPENAI_MODEL", "deepseek-flash"),
         api_key=os.environ.get("OPENAI_API_KEY") or "not-needed",
         base_url=os.environ.get("OPENAI_API_BASE"),
         temperature=0,

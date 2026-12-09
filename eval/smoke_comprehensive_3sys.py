@@ -78,7 +78,7 @@ def mem0_retrieve_live(query: str) -> list:
             "collection_name": "comprehensive", "path": str(ROOT / "eval/.cache/mem0"),
             "embedding_model_dims": 1024, "distance_strategy": "cosine"}},
         "llm": {"provider": "openai", "config": {
-            "model": os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"), "temperature": 0,
+            "model": os.environ.get("OPENAI_MODEL", "deepseek-flash"), "temperature": 0,
             "api_key": os.environ.get("OPENAI_API_KEY") or "not-needed",
             "openai_base_url": os.environ.get("OPENAI_API_BASE")}},
         "embedder": {"provider": "huggingface", "config": {

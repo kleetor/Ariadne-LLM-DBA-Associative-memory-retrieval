@@ -153,7 +153,7 @@ def measure_mem0(n_scale: int) -> dict:
             "collection_name": f"scale_{n_scale}", "path": str(mem_dir),
             "embedding_model_dims": 1024, "on_disk": True}},
         "llm": {"provider": "openai", "config": {
-            "model": os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"), "temperature": 0.1,
+            "model": os.environ.get("OPENAI_MODEL", "deepseek-flash"), "temperature": 0.1,
             "api_key": os.environ.get("OPENAI_API_KEY") or "not-needed",
             "openai_base_url": os.environ.get("OPENAI_API_BASE")}},
         "embedder": {"provider": "huggingface", "config": {

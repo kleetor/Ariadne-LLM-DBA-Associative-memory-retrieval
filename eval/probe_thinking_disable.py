@@ -39,7 +39,7 @@ async def main() -> None:
         api_key=os.environ.get("OPENAI_API_KEY", ""),
         base_url=os.environ.get("OPENAI_API_BASE", ""),
     )
-    model = os.environ.get("OPENAI_MODEL", "deepseek-v4-flash")
+    model = os.environ.get("OPENAI_MODEL", "deepseek-flash")
     for name, extra in PARAMS.items():
         try:
             resp = await client.chat.completions.create(

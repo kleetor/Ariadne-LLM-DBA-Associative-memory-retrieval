@@ -105,7 +105,7 @@ def main() -> int:
           f"{ {nid[1]: sum(1 for x,_ in sample if x[1]==nid[1]) for nid,_ in sample} }", flush=True)
 
     llm = ChatOpenAI(
-        model=os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"),
+        model=os.environ.get("OPENAI_MODEL", "deepseek-flash"),
         api_key=os.environ.get("OPENAI_API_KEY") or "not-needed",
         base_url=os.environ.get("OPENAI_API_BASE"),
         temperature=0,

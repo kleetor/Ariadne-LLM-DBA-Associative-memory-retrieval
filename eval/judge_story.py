@@ -141,7 +141,7 @@ def _verify() -> None:
     """验证：对 q01（P 候选故事）盲评 + q31（弃权）判定"""
     _load_dotenv(ROOT / ".env")
     llm = ChatOpenAI(
-        model=os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"),
+        model=os.environ.get("OPENAI_MODEL", "deepseek-flash"),
         api_key=os.environ.get("OPENAI_API_KEY") or "not-needed",
         base_url=os.environ.get("OPENAI_API_BASE"),
         temperature=0,

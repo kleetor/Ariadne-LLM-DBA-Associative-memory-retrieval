@@ -56,7 +56,7 @@ def _load_dotenv(env_path: Path) -> None:
 
 def build_llm(llm_model: str = None) -> ChatOpenAI:
     return ChatOpenAI(
-        model=llm_model or os.environ.get("OPENAI_MODEL", "deepseek-v4-flash"),
+        model=llm_model or os.environ.get("OPENAI_MODEL", "deepseek-flash"),
         api_key=os.environ.get("OPENAI_API_KEY") or "not-needed",
         base_url=os.environ.get("OPENAI_API_BASE"),
         temperature=0,

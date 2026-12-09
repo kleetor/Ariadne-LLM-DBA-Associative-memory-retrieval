@@ -148,10 +148,16 @@ def main():
 
     _load_dotenv(ROOT / ".env")
     if args.max_tokens:
+        model_name = args.model
+        is_deepseek = str(model_name).lower().startswith("deepseek")
+        api_key = (os.environ.get("OPENAI_API_KEY") if is_deepseek
+                   else os.environ.get("JUDGE_API_KEY") or os.environ.get("OPENAI_API_KEY"))
+        api_base = (os.environ.get("OPENAI_API_BASE") if is_deepseek
+                    else os.environ.get("JUDGE_API_BASE") or os.environ.get("OPENAI_API_BASE"))
         judge_llm = ChatOpenAI(
-            model=args.model,
-            api_key=os.environ.get("JUDGE_API_KEY") or os.environ.get("OPENAI_API_KEY") or "not-needed",
-            base_url=os.environ.get("JUDGE_API_BASE") or os.environ.get("OPENAI_API_BASE"),
+            model=model_name,
+            api_key=api_key or "not-needed",
+            base_url=api_base,
             http_client=httpx.Client(trust_env=False),
             temperature=0, max_tokens=args.max_tokens)
     else:

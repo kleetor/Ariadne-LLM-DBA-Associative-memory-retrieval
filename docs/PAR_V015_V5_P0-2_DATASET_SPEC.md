@@ -113,17 +113,28 @@ queries:
 - id: q101
   category: shared_event
   text: 周六团建是谁订的场地？
-  gold_expected: [bw3]            # 正确答案在他人节点
-  target_user_gold: []            # 目标用户侧相关（可空）
-  off_user_expected: [cw5, dw1]   # 他人干扰（用于污染率）
-  b_class: false
-- id: q199
+  gold_expected: [bw3]
+  declared_user: b            # 明确意图的锚点；follow_up 为 null
+  intent_mode: explicit       # explicit | follow_up
+  topic_id: null
+  topic_participants: [b, u]
+  allowed_subjects: [b, u]    # 由 gold 图“人物节点邻域”自动推导
+- id: q201
+  category: follow_up
+  text: 那年终奖到底年前能不能发？
+  gold_expected: [bw4, cs4, ds2]
+  declared_user: null
+  intent_mode: follow_up
+  topic_id: topic_bonus
+  topic_participants: [u, b, c, d]
+  allowed_subjects: [u, b, c, d]
+- id: q114
   category: b_class
-  text: 阿May 上次说的那个数据库工具叫什么？
+  text: 外部群友在考什么证？
   gold_expected: []
-  target_user_gold: []
-  off_user_expected: [dm4]        # 只有他人节点
-  b_class: true                   # 与目标用户无连接
+  off_user_expected: [ew2]
+  b_class: true
+  allowed_subjects: [e]
 ```
 
 ## 4. 生成与校验流程
@@ -140,17 +151,37 @@ queries:
    - `deprecated` 节点不超过 10%。
 4. **embedding/图构建**：沿用 bge-m3 + FAISS；图规模 ~240，缓存 key 新增 `comprehensive_multi`。
 
-## 5. 评测设计
+## 5. 评测设计（已按第一轮冒烟更新）
 
-- **主评价不变**：同题并排四维 judge（丰富度/易理解性/建模度/相关性）。
-- **新增机制读数**：
-  - `other_user_ratio`：输出节点中非目标用户占比（污染率）；
-  - `depth_cost`：U vs `max_hops=1/3/5`（多用户图上应出现真实下降）；
-  - `peak_band_effect`：`peak_only` / `band(.05)` / `full_union` 的 U 差异（此时应有差异）；
-  - `b_class`：B 类查询的输出是否混入他人节点（诊断，不作主指标）。
-- **对照**：等规模（固定节点数）、同预算（固定 max_hops）。
-- **判据**：若多用户图上 δ/τ 仍只影响输出量、U 不随“少收”提升，则 P0-1 的结论在带噪图上被证伪/修正；
-  若出现“少收更好”，峰值带第一次有了可主张的作用。
+### 5.1 主评测：5 维 judge + 程序化越界
+
+- **judge 5 维**（1–5）：覆盖度 / 群体建模度 / 话题延续性 / 相关性 / 易理解性。
+  - 评测对象是“当前话题相关的用户群体”，不是单用户；
+  - `intent_mode=follow_up` 时按 `topic_participants` 判，不看单一 `declared_user`。
+- **`out_of_scope_ratio`（程序化）**：输出中**用户主体**（u/b/c/d/e）不在 `allowed_subjects` 内的比例；
+  `a`（助手）与 `t`（时间锚）不计入，它们是结构性上下文。
+- **`ego_scope` 推导**：声明用户本人 + 其节点经 `SOCIAL` 连到的其他主体；
+  follow_up 用 `topic_participants`；B 类用 `[e]`。
+
+### 5.2 第一轮冒烟结果（20 条，qwen + deepseek）
+
+| 维度 | full（多用户） | declared_only（单用户基线） |
+|---|---:|---:|
+| 覆盖度 | **4.84 / 4.40** | 4.26 / 3.70 |
+| 群体建模度 | **3.84 / 3.60** | 3.00 / 2.70 |
+| 话题延续性 | **4.74 / 4.40** | 4.37 / 4.00 |
+| 相关性 | 3.68 / **4.40** | **4.26** / 4.10 |
+| 易理解性 | 4.11 / 3.85 | **4.58 / 4.40** |
+| 越界率 | **0.173** | 0.000 |
+
+结论：full 用约 17% 的越界代价，换到覆盖度 / 群体建模度 / 话题延续性的稳定提升；
+易理解性是稳定代价；相关性两个 judge 方向不一致，不作头号指标。
+
+### 5.3 机制读数（待跑）
+
+- `depth_cost`：U vs `max_hops=1/3/5`（多用户图上应出现真实下降）；
+- `peak_band_effect`：`peak_only` / `band(.05)` / `full_union` 的 U 差异；
+- `b_class`：B 类越界率（q114 实测 0.96）。
 
 ## 6. 代码改动清单
 
@@ -160,8 +191,12 @@ queries:
 | 对话 loader | 读 `speaker/chat_id/chat_type`，无则回退旧格式 | 必须 |
 | `build_comprehensive_gold.py` | 新增 user 前缀与校验；复制为 `build_multiuser_gold.py` | 必须 |
 | `gen_comprehensive_dialogs.py` | 增加 speaker 轮转与群聊模板 | 必须 |
-| 查询 YAML | 新增 `off_user_expected` / `b_class` | 必须 |
-| 分析脚本 | `other_user_ratio`（按 subject 前缀统计） | 必须 |
+| 查询 YAML | 新增 `off_user_expected/b_class/declared_user/intent_mode/topic_*/allowed_subjects` | 已完成 |
+| `build_multiuser_gold.py` | 生成 205 节点 / 350 边 / 100 查询 | 已完成 |
+| `build_multiuser_smoke.py` | 20 条 × full/declared_only 双臂上下文 | 已完成 |
+| `judge_multiuser.py` | 5 维 judge（覆盖/群体/话题/相关/易理解） | 已完成 |
+| `recompute_multiuser_scope.py` | ego-scope + 用户主体越界率 | 已完成 |
+| `analyze_multiuser.py` | 双 judge 均值 + 越界率汇总 | 已完成 |
 | retriever | 不改；可选 `seed_cos_min` 降低跨用户种子 | 可选 |
 
 ## 7. 风险

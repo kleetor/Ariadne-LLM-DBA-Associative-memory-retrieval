@@ -27,10 +27,8 @@ from eval.run_p_baseline import _load_dotenv, build_retriever  # noqa: E402
 GOLD = "data/dba_eval/multiuser_gold.yaml"
 QUERIES = "data/dba_eval/multiuser_queries.yaml"
 OUT = "eval/outputs/band_participation/context_multiuser_smoke.json"
-PICK = ["q01", "q03", "q06", "q09", "q12", "q14", "q16", "q18", "q24",
-        "q101", "q103", "q106", "q117", "q118",
-        "q104", "q107", "q108", "q112",
-        "q114", "q201"]
+PICK = [f"q{i:02d}" for i in range(1, 25)] + [f"q{i}" for i in range(101, 114)] \
+    + ["q114", "q115", "q116", "q117", "q118", "q201", "q202"]
 
 
 def main() -> int:

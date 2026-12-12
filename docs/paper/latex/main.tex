@@ -42,7 +42,7 @@
 Building a User-Modeling Context from a Memory Graph}
 
 \author{Siyu Chen\thanks{Corresponding author (E-mail: \texttt{chensiyu61@cqepc.edu.cn}).
-  Preprint v0.5.3: \url{https://doi.org/10.5281/zenodo.24372784} (concept DOI). Code, data, and
+  Preprint v0.5.4: \url{https://doi.org/10.5281/zenodo.24372784} (concept DOI). Code, data, and
   evaluation scripts: \url{https://doi.org/10.5281/zenodo.24372786} (concept DOI).} \\
   Chongqing Electric Power College \\
   Chongqing, China 400053}
@@ -91,9 +91,10 @@ hand.
 
 \par\smallskip
 \noindent\textbf{Conclusions.} Associative selection is a reliable gain. The purpose channel acts
-as an output-volume knob rather than a same-budget selector: its default threshold is inactive,
+as a traceable-coverage knob rather than a same-budget selector: its default threshold is inactive,
 raising $\tau$ is zero-sum, and $\tau$ should be parameterized by a cosine quantile. A structured
-frame is a negative result under the current representation.
+frame is a negative result under the current representation. A multi-user replication preserves
+these conclusions and adds that ``out of scope'' has no intrinsic polarity.
 \end{abstract}
 
 \noindent\textbf{Keywords:} Associative memory; Agent long-term memory; Memory graph;
@@ -113,9 +114,11 @@ We present \textbf{PAR} (Purpose-driven Associative Retrieval), a set-valued ret
 mechanism over a typed memory graph. PAR expands candidates along typed relations with a
 direction-aware weight matrix, scores them by purpose relevance (with a threshold that is
 effectively inactive at the default 0.30), and stops by a peak-tolerance band over round-level
-mean scores instead of a fixed hop count or top-$k$. We evaluate the produced context blocks,
-not a ranked list, using three LLM judges on a four-dimensional rubric: memory richness,
-comprehensibility, user modeling, and relevance. Relevance is a deliberate counter-metric: it
+mean scores instead of a fixed hop count or top-$k$. Its entry is only the top-5 query seeds,
+and expansion follows typed edges extracted from the dialogue, so every output node is
+traceable to a seed; in a single-user corpus there is no source of pure B-class noise. We
+evaluate the produced context blocks, not a ranked list, using three LLM judges on a
+four-dimensional rubric: memory richness, comprehensibility, user modeling, and relevance. Relevance is a deliberate counter-metric: it
 measures proximity to the current query, which is not the same construct as whether the block
 helps understand the user, so it can move against the other three.
 
@@ -126,11 +129,12 @@ agree on the ordering. In an isolated setting that fixes the graph and the assem
 only the memory-selection mechanism, the full PAR+story configuration improves over vector
 top-$k$ at matched output size by 1.42--1.73 on 70 non-abstention queries (the selection-only
 variant by 1.05--1.24), with a rank-biserial correlation near 1.00. The mechanism ablation
-sharpens the claim: the purpose gain is output volume, not better selection at the same budget.
-At natural size full emits about 7.4 more nodes than no\_purpose, with higher richness and user
-modeling but lower comprehensibility and relevance; after truncating all arms to the per-query
-minimum node count, the four dimensions are statistically indistinguishable ($\Delta U$: qwen
-$-0.01$, deepseek $+0.10$, gpt $+0.03$).
+sharpens the claim: the purpose gain is traceable coverage, not better per-node selection at the
+same budget. At natural size full emits about 7.4 more nodes than no\_purpose (covering more of
+the user's own facets), with higher richness and user modeling but lower comprehensibility and
+relevance; after truncating all arms to the per-query minimum node count, the four dimensions are
+statistically indistinguishable ($\Delta U$: qwen $-0.01$, deepseek $+0.10$, gpt $+0.03$)---the
+null rules out a per-node advantage, not the value of coverage.
 
 We then treat the purpose-filter threshold $\tau$ as an output-volume knob: raising it reduces
 output, raises relevance, and lowers richness. On this corpus $\tau=0$ to 0.30 barely moves
@@ -141,6 +145,21 @@ parameterized by a cosine quantile or a target keep rate rather than set as an a
 across datasets; and a structured frame, which tried to raise per-node quality at a fixed
 budget, has no measurable same-budget gain and is reported as a negative result rather than a
 mechanism claim.
+
+In parallel, the peak-tolerance band gets a dedicated sweep: $\delta$ from 0 to 0.05 pulls the
+single-user output from 12 to 33 nodes and the score from 3.47 to 4.52 (the knee is at
+$\delta=0.05$), while $\delta=0.10$ is already saturated (band ratio 0.99). At $\delta=0.05$ both
+graphs land on the same operating point (band ratio .828 single-user / .833 multi-user), so
+$\delta$ joins $\tau$ as an output-volume valve whose operating point should be reported as a
+kept-round fraction rather than an absolute value.
+
+In a multi-user group-chat replication (205 nodes, 350 edges, 100 queries; five-dimension rubric,
+qwen/deepseek primary and gpt for direction checks), the structure survives: the gain over a
+single-user baseline is concentrated in group modeling (+0.85 to
++0.90), the depth optimum moves from hop5 to hop3, and the purpose channel still has no
+same-budget effect ($\Delta U=+0.015/+0.037$, CIs crossing zero). Extra nodes are not noise by
+membership: irrelevant injected content lowers $U$ by 0.76 while real other participants raise
+it by 0.47.
 \end{abstract}
 \fi
 
@@ -195,10 +214,10 @@ the total of the first three and the tiered utility $U$ are summaries, not subst
         controls.
   \item \textbf{Evidence and boundaries.} A same-graph, same-assembler, node-count-matched
         isolation experiment establishes the selection gain on all four dimensions
-        ($r\approx1.00$). Mechanism ablations decompose the purpose channel into output volume
-        and same-budget content quality: the gain is volume, and once size is controlled there is
-        no per-node advantage. A threshold sweep turns $\tau$ into an output-volume knob, and the
-        structured frame is a negative result.
+        ($r\approx1.00$). Mechanism ablations decompose the purpose channel into traceable
+        coverage and same-budget per-node quality: the gain is coverage, and once size is
+        controlled there is no per-node advantage. A threshold sweep turns $\tau$ into an
+        output-volume knob, and the structured frame is a negative result.
 \end{enumerate}
 
 \section{Related Work}
@@ -357,28 +376,18 @@ is not used as a retrieval result.
 
 PAR does not diffuse over all edges with a single coefficient. It defines a weight for each
 triple of node type, relation type, and direction, i.e.\ a tensor
-$W\in\mathbb{R}^{6\times 8\times 2}$. Table~\ref{tab:jumpaxis} shows the values used in this
-paper; each cell reads forward/reverse, and $0$ means the direction is blocked rather than
-merely down-weighted.
+$W\in\mathbb{R}^{6\times 8\times 2}$. Figure~\ref{fig:jumpaxis} shows the values used in this
+paper as two heatmaps (forward and reverse); a gray cell with a red $0$ means the direction is
+blocked rather than merely down-weighted.
 
-\begin{table}[t]
+\begin{figure}[t]
   \centering
-  \footnotesize
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lcccccccc@{}}
-    \toprule
-    From & CAUSAL & SCENARIO & SEQUENCE & PREFERENCE & SOCIAL & ATTRIBUTE & TEMPORAL & TAXONOMIC \\
-    \midrule
-    STATUS  & 0.9/1.0 & 0.8/0.8 & 0.7/0.0 & 0.4/0.0 & 0.5/0.5 & 0.3/0.3 & 0.3/0.0 & 0.0/0.0 \\
-    REASON  & 1.0/0.9 & 0.6/0.6 & 0.8/0.0 & 0.2/0.0 & 0.4/0.4 & 0.3/0.3 & 0.3/0.0 & 0.0/0.0 \\
-    ACTION  & 0.9/0.7 & 0.8/0.8 & 0.9/0.6 & 0.5/0.0 & 0.6/0.6 & 0.4/0.4 & 0.5/0.0 & 0.0/0.3 \\
-    THING   & 0.3/0.3 & 1.0/1.0 & 0.4/0.4 & 0.8/0.0 & 0.3/0.3 & 0.7/0.7 & 0.3/0.0 & 0.0/0.3 \\
-    PERSON  & 0.5/0.5 & 0.6/0.6 & 0.5/0.5 & 0.8/0.0 & 1.0/1.0 & 0.7/0.7 & 0.4/0.0 & 0.0/0.0 \\
-    EMOTION & 0.9/1.0 & 0.8/0.8 & 0.6/0.0 & 0.5/0.0 & 0.5/0.5 & 0.4/0.4 & 0.3/0.0 & 0.0/0.0 \\
-    \bottomrule
-  \end{tabular}
-  \caption{Jump-axis weights (forward/reverse; $0$ blocks expansion).}\label{tab:jumpaxis}
-\end{table}
+  \includegraphics[width=\textwidth]{../figs/fig7_jumpaxis.pdf}
+  \caption{Jump-axis weight matrix $W\in\mathbb{R}^{6\times 8\times 2}$: (a) forward, (b)
+  reverse. Cell values are diffusion weights; a gray cell with a red $0$ is a structural block
+  (expansion forbidden), not a small weight. The reverse-matrix zeros cluster in the SEQUENCE,
+  PREFERENCE, TEMPORAL, and TAXONOMIC columns.}\label{fig:jumpaxis}
+\end{figure}
 
 Three principles governed the design. First, \emph{direction depends on the origin}: from a
 STATUS node the useful move is toward the cause (reverse CAUSAL $=1.0$), the scenario, or the
@@ -431,7 +440,13 @@ detection would produce a spurious peak at the first hop.
 Let $h^\ast=\arg\max_h\mu_h$. PAR collects every round with
 $\mu_h\ge\mu_{h^\ast}-\delta$ ($\delta=0.10$ by default) and outputs the union of those rounds
 after deduplication. This keeps multi-hop candidates near the peak instead of taking a single
-round. The seed round is always included and is excluded from the peak sequence: its mean is
+round. Operationally, $\delta=0.05$ keeps about 83\% of the rounds on the multi-user graph and
+$\delta=0.10$ equals the full union, while $\tau=0.30$ filters nothing; the band therefore acts
+as a round-level output-volume valve rather than a same-budget quality mechanism
+(Section~\ref{sec:multiuser}). The per-query output is a staircase---a round enters or leaves as
+a whole, and the largest single jump accounts for about 0.73 of the mean increment---so the
+smooth aggregate curve is an average over per-query steps, and $\delta$ controls how many rounds
+are kept, not a continuous node budget. The seed round is always included and is excluded from the peak sequence: its mean is
 computed over the $k$ nodes closest to the query, a different population from the expansion
 candidates, and including it would pin $h^\ast$ at zero.
 
@@ -531,6 +546,13 @@ produced by different systems \emph{for the same dialogue, the same query, and t
 pool}. This does not remove the standard; it moves the standard from ``did it hit the list'' to
 ``does it support user modeling.''
 
+\textbf{Relation to golden sets.} The multi-user replication
+(Section~\ref{sec:multiuser}) reports gold recall and AUC numbers based on \texttt{gold\_expected}.
+They serve as \emph{process diagnostics} only---whether retrieval reaches the content the query
+points to, and how discriminative a signal is---and never enter rankings or $U$. This is consistent
+with the no-golden-set position: the same memory has different value under different intents, and
+a gold set encodes only one reading.
+
 \subsection{Rubric}
 
 Each block is scored on four dimensions, from 1 to 5 (Table~\ref{tab:rubric}). The total is the
@@ -540,6 +562,13 @@ $U=0.40\,\mathrm{richness}+0.30\,\mathrm{modeling}+0.20\,\mathrm{relevance}
 +0.10\,\mathrm{comprehensibility}$. The weights are a stated preference, not a fitted quantity,
 and $U$ only summarises the four columns. The judge sees only the block: no system names, no
 reply.
+
+\textbf{Two tracks.} The main table uses the four dimensions and weights above. The multi-user
+replication (Section~\ref{sec:multiuser}) extends the rubric to five dimensions by adding topic
+continuity, with $U=0.35/0.30/0.15/0.10/0.10$; qwen and deepseek are the primary judges and a
+third judge is used for direction checks only. The two $U$ scales are not comparable in absolute
+terms and are used only for within-experiment ordering; cross-graph comparisons use directions
+and procedural metrics.
 
 \begin{table}[t]
   \centering
@@ -590,8 +619,10 @@ query with a fixed seed, so a position preference cannot become a mechanism diff
 mapping is written to disk per query (\texttt{label\_map}) and restored only at aggregation
 time, which keeps the analysis auditable. The control is not cosmetic: with a fixed mapping
 versus a per-query shuffle, the same condition can differ by 0.27--0.46, which is the same order
-of magnitude as the mechanism effects. We did not split by language, and all judges are strong
-in Chinese; cross-lingual bias is listed as a limitation.
+of magnitude as the mechanism effects. We did not split by language: in the main table qwen and
+deepseek are Chinese-region judges and gpt is an English-region judge; cross-lingual bias is
+listed as a limitation. The third judge in the multi-user replication is used for direction
+checks only and does not enter absolute-score comparisons.
 
 \subsection{Statistical Protocol}
 \label{sec:stats}
@@ -599,10 +630,10 @@ in Chinese; cross-lingual bias is listed as a limitation.
 All means are reported with bootstrap 95\% confidence intervals (resampling queries, $10^4$
 draws). Pairwise comparisons use the two-sided Wilcoxon signed-rank test with the
 rank-biserial correlation $r$ (same origin as the test, no normality assumption), together with
-win/tie/loss counts. The main results use the 70 non-abstention queries. Because rerunning the
-same input already changes the node set (Appendix~\ref{sec:stability}), \textbf{differences below
-about 0.2 are not treated as conclusions}. P@K and R@all are not main-table metrics; the
-retrieval-side numbers in Appendix~A serve as mechanism diagnostics only.
+win/tie/loss counts. The main results use the 70 non-abstention queries. Because generation and
+judge scores still vary (retrieval itself is essentially deterministic; Appendix~\ref{sec:stability}),
+\textbf{differences below about 0.2 are not treated as conclusions}. P@K and R@all are not
+main-table metrics; the retrieval-side numbers in Appendix~A serve as mechanism diagnostics only.
 
 
 \section{Results}
@@ -671,23 +702,18 @@ the conclusion about Ariadne.
   \caption{E1: paired differences (Wilcoxon signed-rank, two-sided).}\label{tab:e1tests}
 \end{table}
 
-The four-dimensional breakdown (values are qwen / deepseek / gpt) shows where the advantage
-comes from (Table~\ref{tab:e1dims}).
+The four-dimensional breakdown shows where the advantage comes from
+(Figure~\ref{fig:e1dims}; bars are three-judge means with whiskers for the judge range; exact
+per-judge values in Appendix~\ref{app:judgevals}).
 
-\begin{table}[t]
+\begin{figure}[t]
   \centering
-  \small
-  \begin{tabular}{@{}lcccc@{}}
-    \toprule
-    System & Memory richness & Comprehensibility & User modeling & Relevance \\
-    \midrule
-    Ariadne  & 4.70 / 4.70 / 4.73 & 4.27 / 4.20 / 4.11 & 4.69 / 4.70 / 4.49 & 3.80 / 3.79 / 3.26 \\
-    Graphiti & 4.07 / 3.93 / 4.09 & 2.87 / 2.86 / 3.20 & 4.01 / 3.50 / 3.67 & 3.44 / 2.96 / 3.00 \\
-    Mem0     & 3.31 / 3.74 / 3.71 & 2.47 / 3.30 / 3.30 & 2.86 / 3.06 / 3.34 & 3.21 / 2.83 / 2.91 \\
-    \bottomrule
-  \end{tabular}
-  \caption{E1: rubric dimensions (qwen / deepseek / gpt).}\label{tab:e1dims}
-\end{table}
+  \includegraphics[width=\figwidth]{../figs/fig8_e1dims.pdf}
+  \caption{E1 four-dimensional breakdown. Within each dimension the three systems are side by
+  side; the bar is the three-judge mean and the whisker is the judge range. Ariadne leads on all
+  four dimensions, with the smallest margin on relevance and the largest on
+  comprehensibility.}\label{fig:e1dims}
+\end{figure}
 
 \paragraph{Boundary.}
 This comparison is between \emph{complete systems}. Ariadne, Graphiti, and Mem0 differ in
@@ -744,10 +770,13 @@ comprehensibility is also low in E1/E4 ($0.585$ / 0.536). We therefore treat rel
 differences---especially in E4 and E16---as directional evidence and never as a standalone
 strong conclusion.
 
-The system itself also varies. The historical E7 rerun yielded a node-set Jaccard of 0.764 on
-the old code; we do not use it as current evidence. We therefore treat differences below about
-0.2 as noise. E1 ($+0.79$ to $+1.67$) and E3 (C$-$D $+1.05$ to $+1.24$; A$-$D $+1.42$ to
-$+1.73$) are far above that band; E4 differences must be read with this band in mind.
+The system's jitter has moved. With the current code and local embeddings, rerunning the same
+query three times gives a node-set Jaccard of 0.999 (69/70 identical), so retrieval is essentially
+deterministic; jitter is concentrated in StoryRank generation (character similarity 0.84, minimum
+0.42) and in judge scores. We still treat differences below about 0.2 as noise
+(Appendix~\ref{sec:stability}). E1 ($+0.79$ to $+1.67$) and E3 (C$-$D $+1.05$ to $+1.24$;
+A$-$D $+1.42$ to $+1.73$) are far above that band; E4 differences must be read with this band in
+mind.
 
 \subsection{Isolating the Selection Mechanism (E3)}
 \label{sec:e3}
@@ -789,31 +818,20 @@ path continuity and the advantage shrinks sharply. The auto-built graph emits mo
 
 The narrative increment (A$-$C) is positive under all three judges: $+0.684$ / $+0.338$ /
 $+0.343$; the deepseek gain is smaller but significant ($p=2.7\times10^{-7}$). The dimension
-breakdown shows the mechanism behind the narrative gain (Table~\ref{tab:e3dims}):
+breakdown shows the mechanism behind the narrative gain (Figure~\ref{fig:e3dims}; exact
+per-judge values in Appendix~\ref{app:judgevals}):
 comprehensibility rises sharply, while memory richness drops slightly because a story does not
 enumerate every node. The net gain comes from a large reduction in reading cost plus higher
 relevance, not from more information.
 
-\begin{table}[t]
+\begin{figure}[t]
   \centering
-  \small
-  \begin{tabular}{@{}llcccc@{}}
-    \toprule
-    Judge & Condition & Memory richness & Comprehensibility & User modeling & Relevance \\
-    \midrule
-    qwen & par\_story & 4.67 & \textbf{4.87} & 4.66 & \textbf{4.04} \\
-    qwen & par\_raw & \textbf{4.89} & 2.84 & 4.41 & 3.74 \\
-    qwen & vector\_raw & 3.84 & 2.36 & 2.81 & 2.71 \\
-    deepseek & par\_story & 4.53 & \textbf{4.79} & 4.50 & \textbf{3.36} \\
-    deepseek & par\_raw & \textbf{4.79} & 3.40 & 4.61 & 3.20 \\
-    deepseek & vector\_raw & 3.87 & 2.51 & 3.16 & 2.36 \\
-    gpt & par\_story & 4.66 & \textbf{4.77} & 4.41 & \textbf{3.30} \\
-    gpt & par\_raw & \textbf{4.79} & 3.53 & 4.50 & 3.17 \\
-    gpt & vector\_raw & 3.59 & 2.69 & 2.83 & 2.44 \\
-    \bottomrule
-  \end{tabular}
-  \caption{E3: four-dimensional breakdown of the narrative increment.}\label{tab:e3dims}
-\end{table}
+  \includegraphics[width=\figwidth]{../figs/fig9_e3dims.pdf}
+  \caption{E3 four-dimensional breakdown (three arms). Bars are three-judge means with whiskers
+  for the judge range. par\_story leads on comprehensibility, user modeling, and relevance;
+  par\_raw is higher only on memory richness---narrative assembly trades a little information
+  density for a large reduction in reading cost.}\label{fig:e3dims}
+\end{figure}
 
 \begin{table}[t]
   \centering
@@ -973,14 +991,22 @@ Of the 70 queries, 16 already had identical natural sizes, and they show the sam
 \end{table}
 
 \paragraph{Interpretation.}
-The purpose gain is \emph{output expansion}: more nodes raise richness and user modeling, while
-lowering comprehensibility and relevance. The extra nodes have no per-node quality advantage.
-One cannot say that purpose inference makes each node better understand the user; one can only
-say that it makes the system emit more.
+The purpose gain is \emph{traceable coverage}: more nodes raise richness and user modeling while
+lowering comprehensibility and relevance. The extra nodes are not noise: the entry is only the
+top-5 query seeds and expansion follows typed edges, so each node traces back to a seed, and a
+single-user corpus has no source of pure B-class noise ($B$ class: queries about another user's
+content that has no connection to the target user or the query). The equal-size null therefore
+says that the extra nodes have no per-node quality advantage, not that they are junk; their value
+is coverage. One cannot say that purpose inference makes each node better understand the user.
 
 \paragraph{Structure batch.}
 The full / no\_jump\_axis / no\_peak\_band totals are 4.17 / 4.50 / 4.14 (qwen),
-4.22 / 4.45 / 4.22 (deepseek), and 4.16 / 4.47 / 4.22 (gpt). no\_jump\_axis emits many more
+4.22 / 4.45 / 4.22 (deepseek), and 4.16 / 4.47 / 4.22 (gpt). One caveat: \textbf{the
+no\_peak\_band null is expected, not evidence of no contribution}. That arm sets the band width
+to 10 (keep everything), while full's default $\delta=0.10$ is itself near saturation (band
+ratio 0.99; 67/70 queries equal the full-round union; node counts identical on 68/70), so the
+contrast is effectively ``keep-all versus keep-all''. The $\delta$ sweep in
+Section~\ref{sec:e16} shows that the active range lies below the default. no\_jump\_axis emits many more
 nodes (54.3 vs.\ 40.8): it is richer ($+0.54$ to $+0.81$) and models the user better
 ($+0.49$ to $+0.67$), but less comprehensible ($-0.14$ to $-0.51$; significant for
 qwen/deepseek) and less relevant ($-0.51$ to $-0.63$; all judges). no\_peak\_band is null on
@@ -994,7 +1020,9 @@ budget, full remains significantly more relevant than no\_jump\_axis under all j
 differences vanish, and modeling is significant only for gpt ($+0.23$). no\_peak\_band is null
 on all four dimensions. Thus the jump
 axis contributes relevance and readability at a fixed budget rather than information volume,
-whereas the peak band remains unvalidated.
+whereas the peak band contributes nothing in this fixed-budget ablation; its behavior as a
+round-level output-volume valve is characterized in Section~\ref{sec:e16} and
+Section~\ref{sec:peakvalve}.
 
 \begin{table}[t]
   \centering
@@ -1065,7 +1093,7 @@ significantly worse on all three intents, with the largest gap on planning ($-2.
 significant only for recommend on intent fit (vent marginal, planning non-significant), although
 par's richness is lower everywhere. The purpose channel of PAR therefore does not select the
 facet the intent needs; the simplest text-plus-purpose embedding does better. This is consistent
-with E4/E16: the purpose channel controls output volume, not which content type is retrieved.
+with E4/E16: the purpose channel controls traceable coverage, not which content type is retrieved.
 
 \subsection{Data Separability and Thresholds (E10)}
 \label{sec:e10}
@@ -1181,15 +1209,15 @@ At $\tau=0.45$ the divergence does not improve (0.192 vs.\ 0.188) and recall dro
 the current code, and E11 has no four-dimensional judge, so it cannot show a content-quality gain.
 
 \textbf{Conclusion: the frame mechanism does not hold.} It tries to improve node quality under a
-fixed budget, but the equal-size E4 experiment shows that the purpose gain is output volume, not
-per-node quality. We report E11 as a negative result and no longer use the frame as a claim; the
+fixed budget, but the equal-size E4 experiment shows that the purpose gain is traceable coverage,
+not per-node quality. We report E11 as a negative result and no longer use the frame as a claim; the
 MCP implementation is kept only for reproducing this negative result.
 
 \subsection{Filtering Threshold (E16): Output Volume versus Relevance}
 \label{sec:e16}
 
 E16 fixes the purpose representation (dataset purposes, no frame) and varies only
-\texttt{purpose\_filter\_threshold} $\tau$. The purpose--node cosine distribution on the current
+\texttt{purpose\_\allowbreak filter\_\allowbreak threshold} $\tau$. The purpose--node cosine distribution on the current
 corpus (70 queries $\times$ 163 nodes) is shown in Table~\ref{tab:e16cos}.
 
 \begin{table}[t]
@@ -1249,7 +1277,8 @@ corpus (70 queries $\times$ 163 nodes) is shown in Table~\ref{tab:e16cos}.
   \label{tab:e16diff}
 \end{table}
 
-Four conclusions follow. First, $\tau=0.30$ is a no-op: output stays at 40.9 and all four
+Four conclusions follow (the $\tau$ curve, together with the E4 natural-versus-equal-size
+contrast, is summarized in Figure~\ref{fig:purpose_tau}). First, $\tau=0.30$ is a no-op: output stays at 40.9 and all four
 differences are non-significant; the $U$ gap (4.40 vs.\ 4.36) is judge noise. Second,
 $\tau=0.45$ is a trade-off, not a free relevance gain: richness and modeling drop, while
 relevance rises significantly only for qwen ($-0.34$, $p=.0013$) and marginally for deepseek
@@ -1270,14 +1299,161 @@ user who wants more richness raises it. Cross-dataset comparisons should align $
 absolute $\tau$. The current grid has only three informative points (0.30 / 0.45 / 0.55);
 the 0.45--0.55 region (about 50\% keep) remains for future dataset-specific work.
 
+The same logic applies to \textbf{depth}. Hop3$\rightarrow$5 still adds a little $U$ on the
+single-user graph, but on the multi-user graph hop1$\rightarrow$3 is the main gain and
+hop3$\rightarrow$5 adds no $U$ while widening the output (Section~\ref{sec:multiuser}).
+\texttt{max\_hops} is therefore another coverage axis whose optimum depends on whether the graph
+contains off-goal content, and it should not be treated as a fixed constant.
+
+\paragraph{Peak-bandwidth $\delta$ sweep (single-user, parallel to the $\tau$ curve).}
+E16 sweeps only $\tau$; $\delta$ is its dual knob ($\tau$ filters per node, $\delta$ keeps
+per round). Sweeping $\delta$ alone at $\tau=0.30$ over the 70 non-abstention queries:
+
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    $\delta$ & output nodes & band ratio & rounds kept & total3 (qwen/ds) & $=$ union \\
+    \midrule
+    0 (peak only) & 12.4 & 0.38 & 1.0 & 3.47 / 3.65 & 3/70 \\
+    0.02 & 21.7 & 0.58 & 2.0 & 4.19 / 4.29 & 7/70 \\
+    \textbf{0.05} & \textbf{33.1} & \textbf{0.83} & 3.3 & \textbf{4.52 / 4.49} & 31/70 \\
+    0.10 & 39.9 & 0.99 & 4.2 & 4.53 / 4.45 & 67/70 \\
+    \bottomrule
+  \end{tabular}
+  \caption{$\delta$ sweep on the single-user graph ($\tau=0.30$, 70 queries): steep rise then
+  plateau; $0\rightarrow0.05$ carries almost all of the gain, $0.05\rightarrow0.10$ adds only
+  0.01. The default $\delta=0.10$ sits on the saturated end, which is why the E4
+  no\_peak\_band contrast is null.}\label{tab:dsweep}
+\end{table}
+
+The curve rises steeply and then plateaus; the knee matches the multi-user graph
+(Section~\ref{sec:multiuser}). The number of peaks is independent of $\delta$ (1.57 local peaks
+on average; the median gap between the first and second peaks is only 0.004, so ``truncate at the
+second peak'' is not feasible), so $\delta$ can only act on how many rounds are kept.
+
+The joint $\tau\times\delta$ grid yields an interaction law (\textbf{valves in series}):
+within the $\tau\le0.30$ rows, $\delta$ is effective (the $\tau=0$ and $\tau=0.30$ rows differ
+by at most 0.03 per cell); at $\tau=0.55$ the output collapses ($N\approx7$--9) and $\delta$
+stops working ($0\rightarrow0.10$ adds only 0.7--3 nodes). When the upstream per-node filter is
+too tight, the downstream per-round valve has nothing to act on. The three panels of
+Figure~\ref{fig:dualknob} show the two knobs from the same ``default filters nothing'' starting
+point: $\delta$ works immediately and saturates, $\tau$ idles until 0.30, and the joint grid
+carries the series-interaction law.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../figs/fig5_dual_knob.pdf}
+  \caption{The two thresholds are the same kind of knob, shown from the same ``default filters
+  nothing'' starting point. (a) $\delta$ sweep ($\tau=0.30$): output nodes (bars) and weighted
+  $U$ (line) rise steeply to the knee at $\delta=0.05$ (band ratio .83) and then plateau.
+  (b) $\tau$ sweep ($\delta=0.10$, E16): a no-op plateau up to 0.30 (pass rate $\approx$ 1.0)
+  followed by a monotone decline. (c) The joint $\tau\times\delta$ grid: $\tau\le0.30$ rows are
+  indistinguishable, $\tau=0.55$ collapses, and $\delta$ stops working there (valves in
+  series).}\label{fig:dualknob}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../figs/fig6_depth_contam.pdf}
+  \caption{Depth and contamination (single-user graph). (a) Depth scan: richness and modeling rise
+  while relevance and comprehensibility fall; $U$ peaks at hop3--5. (b) Contamination probe:
+  appending ten same-scene items is nearly free, while ten off-goal items crash relevance
+  ($4.11\rightarrow1.74$) and $U$ ($-0.90$)---the reason depth is ``nearly free'' only on a
+  single-user graph.}\label{fig:depthcontam}
+\end{figure}
+
 \begin{figure}[t]
   \centering
   \includegraphics[width=\figwidth]{fig4_purpose_tau.pdf}
   \caption{(a) E4: at natural size full exceeds no\_purpose by about 0.32 $U$; at equal size the
-  gap shrinks to 0.04. The gain is output volume, not per-node quality. (b) E16: raising $\tau$
+  gap shrinks to 0.04. The gain is traceable coverage, not per-node quality. (b) E16: raising $\tau$
   cuts output nodes, raises relevance, lowers richness, and lowers $U$ monotonically; the dotted
   line marks the minimum cosine 0.324.}\label{fig:purpose_tau}
 \end{figure}
+
+\subsection{Multi-User Replication}
+\label{sec:multiuser}
+
+To test whether the single-user conclusions transfer, we build a multi-user group-chat dataset:
+205 nodes / 350 edges and 100 queries, with subjects u (target user), b/c/d
+(colleague/friend/group member), a (assistant), and e (external). Cross-user edges arise only
+from SOCIAL/SCENARIO relations and were hand-checked. Evaluation uses five dimensions
+(coverage, group modeling, topic continuity, relevance, comprehensibility) with
+$U=0.35/0.30/0.15/0.10/0.10$; the main sample has 44 queries, judged by qwen3.8-flash and
+deepseek-flash.
+
+\textbf{Multi-user context versus a single-user baseline} (20 queries; qwen/deepseek):
+coverage 4.84/4.40 versus 4.26/3.70; group modeling 3.84/3.60 versus 3.00/2.70; topic
+continuity 4.74/4.40 versus 4.37/4.00; relevance 3.68/4.40 versus 4.26/4.10; comprehensibility
+4.11/3.85 versus 4.58/4.40. The gain is concentrated in group modeling (+0.85/+0.90) and
+coverage; the cost is a length-driven drop in comprehensibility, since the same-node-set
+ablation already assigns structural readability to StoryRank.
+
+\textbf{Depth.} $U$ moves 4.38/3.42 (hop1) $\rightarrow$ 4.62/4.06 (hop3) $\rightarrow$
+4.67/3.97 (hop5). Unlike the single-user graph, where hop5 still improves $U$, the optimum
+returns to hop3: 3$\rightarrow$5 buys no $U$ but widens the output.
+
+\textbf{Peak band} (44 queries, $\tau=0.30$): peak-only 3.83/2.98; $\delta=0.05$ 4.46/3.93;
+$\delta=0.10$ 4.53/4.18; full union 4.52/4.19. $\delta=0.10$ is equivalent to full union
+(band ratio 1.00), while $\delta=0.05$ keeps 83\% of the rounds. A paired bootstrap gives
+band10$-$band05 $+0.159$ $[0.030,0.291]$, and a second run $+0.177$ $[0.093,0.270]$:
+positive but at the $\pm0.15$ equivalence boundary, so we do not turn it into a quality claim.
+\textbf{Cross-graph operating point:} the band ratio at $\delta=0.05$ is .828 on the single-user
+graph and .833 on the multi-user graph (0.99 / 1.00 at $\delta=0.10$), so the same $\delta$
+yields nearly the same kept-round fraction on graphs of different sizes. We therefore report
+$\delta$'s operating point as a band ratio rather than an absolute value; the knee at
+$\delta\approx0.05$ agrees across graphs.
+
+\textbf{$\delta\times\tau$.} $\tau\le0.30$ is again a no-op (purpose pass rate .999).
+$\tau=0.45$ cuts the output by 29--45\%, lowers gold recall by 0.04--0.07, and lowers $U$ by
+0.42--0.44, mainly through group modeling: the purpose cosine removes SOCIAL/SCENARIO bridge
+nodes. $\tau=0.55$ collapses ($N\approx6$). The direction agrees across three judges; the
+magnitude is judge-dependent (qwen/deepseek $-0.4$ to $-0.6$, gpt $-0.06$).
+
+\textbf{Fixed budget.} With strictly equal node budgets ($K=15$ and $K=30$), the purpose
+representation changes nothing: $\Delta U$(explicit$-$blind) $=+0.015$ and $+0.037$, with
+bootstrap CIs crossing zero. Random purposes are slightly lower but remain in the same
+equivalence class. At the node level, the purpose cosine has an AUC of .652 for query-pointed
+content versus .936 for the query cosine, and the residual AUC after controlling for query
+cosine is only .409: the purpose signal is closer to ``looks similar'' than to ``is useful''.
+This directly confirms the E4 conclusion at a fixed budget.
+
+\textbf{Relativization.} A relative $\delta$ (ratio $\times$ round-mean spread) is usable but
+not better: ratio .5 approximates absolute $\delta=0.02$, and ratio .9 is 0.19 $U$ lower at
+matched volume. A percentile $\tau$ (pct50) matches absolute $\tau=0.45$ at equal volume
+($\Delta U=-0.03$) and narrows the cross-graph pass-rate gap from 13.2 to 8.7 pp; the default
+remains the absolute $\tau=0.30$, which is a no-op on both graphs.
+
+\textbf{``Out of scope'' has no polarity.} Three B-class queries exist in this dataset, but the
+old out-of-scope ratio cannot be read as contamination. A three-arm injection experiment on the
+single-user graph (depth 5; ten same-format items appended after the clean story) gives the
+causal contrast:
+
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Arm & Richness & Modeling & Relevance & Comprehens. & $U$ \\
+    \midrule
+    clean & 3.95 & 4.09 & 4.26 & 4.72 & 4.13 \\
+    +10 same-scene & 4.46 & 4.36 & 4.11 & 3.59 & 4.28 \\
+    +10 off-goal & 4.21 & 3.46 & \textbf{1.74} & 3.02 & \textbf{3.37} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Depth $\times$ contamination probe (single-user graph): off$-$same drops relevance by
+  $2.37$ and $U$ by 0.90, while real other participants on the multi-user graph raise $U$ by
+  $+0.47$ (full versus declared-only).}\label{tab:contam}
+\end{table}
+
+Irrelevant injected content lowers $U$ by 0.76 overall (off$-$same relevance $-2.37$), whereas
+real other participants raise it by 0.47 (Figure~\ref{fig:depthcontam}b). This also explains why
+depth is nearly free on the single-user graph (it contains no off-goal content) but returns to
+hop3 on the multi-user graph.
+The value of extra content is determined by relevance, not by subject membership; B-class
+queries should be judged by whether the pointed-to content is retrieved, not by output width.
 
 \section{Discussion}
 \label{sec:discussion}
@@ -1301,10 +1477,17 @@ The evidence comes in three layers, and the boundaries must be kept apart
     Sub-mechanism & E4 / E5 / E11 / E16 & whether the purpose channel is a selector or an
       output-volume knob; what $\tau$ trades off &
       whether a better purpose representation would add fixed-budget quality \\
+    Replication & 6.10 multi-user & whether the conclusions survive on a group-chat graph
+      (directions and procedural metrics) &
+      absolute $U$ versus the main table; a same-budget quality gain \\
     \bottomrule
   \end{tabular}
-  \caption{Three evidence layers.}\label{tab:layers}
+  \caption{Three evidence layers plus a multi-user replication.}\label{tab:layers}
 \end{table}
+
+The replication compares directions and procedural metrics (output size, band ratio, recall)
+only; the two rubrics and weights differ, so absolute $U$ is not comparable across graphs
+(Section~\ref{sec:multiuser}).
 
 E1 and E3 together support the claim that associative selection on the graph beats vector
 top-$k$; the C$-$D contrast in E3 has $r\approx1.00$ under all three judges and is the most
@@ -1312,7 +1495,7 @@ stable result here. The studies from E4 onward show that, with the purpose repre
 in the main pipeline, the sub-mechanism layer does not produce a fixed-budget gain; rewriting the
 purpose as a structured frame (Section~\ref{sec:e11}) does not change that.
 
-\subsection{The Purpose Channel Is an Output-Volume Knob}
+\subsection{The Purpose Channel Is a Traceable-Coverage Knob}
 \label{sec:bottleneck}
 
 Putting E4, E5, E10, and E16 together gives a more precise conclusion than ``the purpose
@@ -1332,15 +1515,19 @@ representation is the bottleneck'':
         needs, while the simplest concatenation does. Per intent, qwen is significantly worse on
         all three (plan $-2.9$); deepseek is significant only for recommend, so the aggregate
         hides judge and intent variation.
-  \item \textbf{E10, interference.} Cross-subject contamination is driven by the overlap of the
-        cosine distributions, not by the scale of the threshold (AUC ceiling 0.767).
+  \item \textbf{Cross-subject content.} E10 shows that the query and other-subject summary
+        sentences are close in embedding space (AUC ceiling 0.767); this is a similarity
+        structure, not evidence that mixing is bad. The multi-user replication gives opposite
+        signs for the same ``outside the declared user'' set: irrelevant injected content lowers
+        $U$ by 0.76, whereas real other participants raise it by 0.47. Membership has no
+        intrinsic polarity; relevance determines value.
   \item \textbf{E16, threshold.} $\tau=0.30$ is a no-op (below the minimum cosine 0.324);
         0.45 starts to cut the lower tail and raises relevance significantly only for qwen;
         0.55 is the strong trade-off and removes about 83\%. $U$ decreases monotonically with
         $\tau^*=0$ only under the stated weights; the per-dimension curve is the main result.
 \end{enumerate}
 
-The purpose channel therefore mainly \emph{makes the system emit more}; it does not select
+The purpose channel therefore mainly \emph{expands traceable coverage}; it does not select
 better nodes under the same budget. The frame was an attempt to repair the latter, but it has no
 measurable same-budget gain (Section~\ref{sec:e11}) and is retired.
 
@@ -1349,14 +1536,43 @@ rate $\rho$ according to the user's preference, then test whether purpose conten
 quality at that fixed budget (currently it does not), and only then consider a new representation
 or supervision signal. Tuning $\tau$ alone cannot create same-budget discrimination.
 
+\subsection{The Peak-Tolerance Band Is a Round-Level Output-Volume Valve}
+\label{sec:peakvalve}
+
+Parallel to the purpose channel (Section~\ref{sec:bottleneck}), the peak-tolerance band has its
+own dedicated evidence. Combining the $\delta$ sweep (Section~\ref{sec:e16}, Table~\ref{tab:dsweep}),
+the multi-user arms (Section~\ref{sec:multiuser}), and the joint $\tau\times\delta$ grid gives a
+one-sentence conclusion:
+
+\begin{quote}
+$\delta$ is a round-level keep valve: $\delta=0.05$ is a cross-graph stable operating point
+(band ratio .828/.833), $\delta=0.10$ is saturated, and it does not improve same-budget
+quality (band10$-$band05 sits at the equivalence boundary).
+\end{quote}
+
+Four supports: (i) a dose--response on the single-user graph ($12\rightarrow33$ nodes,
+$3.47\rightarrow4.52$, almost all of the gain by $\delta=0.05$) reproduced by the multi-user
+arms; (ii) a cross-graph operating point---the kept-round fraction at $\delta=0.05$ is nearly
+identical on both graphs, which an absolute $\delta$ cannot promise, so the band ratio is the
+right reporting unit; (iii) valves in series---$\delta$ works when $\tau\le0.30$ (a no-op) and
+stops working at $\tau=0.55$ (collapse); (iv) the saturated default explains the E4
+no\_peak\_band null as an expected artifact, not evidence of no contribution.
+
+The symmetric conclusion with $\tau$: \textbf{$\tau$ and $\delta$ are the same kind of
+knob---one per node, one per round---both controlling output volume. Their defaults (0.30 /
+0.10) sit in the no-filtering region on both graphs, and operating points should be aligned
+across graphs by kept fractions ($\rho$ / band ratio), not absolute values.}
+
 \subsection{The Zero-Sum Nature of Threshold Tuning}
 \label{sec:zerosum}
 
 E10 shows that, on the same graph, same-subject and cross-subject cosine distributions overlap
-heavily (AUC 0.717--0.767). Under that condition, any \emph{monotone} threshold, whether
-absolute $\tau$ or relative $\mu+k\sigma$, can only move along the same ROC curve: lowering
-contamination costs an equal amount of recall. Empirically, in the 0.45--0.55 range, the relative
-threshold lowers contamination by 7.8 pp while losing 9.8 pp of recall, roughly 1:1.
+heavily in the single-user corpus (AUC 0.717--0.767). Under that condition, any \emph{monotone}
+threshold, whether absolute $\tau$ or relative $\mu+k\sigma$, can only move along the same ROC
+curve: lowering output and raising relevance costs richness. This trade-off does not generalize
+to ``cross-subject content = contamination'': in the multi-user replication, real other
+participants raise both group modeling and $U$ (+0.47), whereas irrelevant injection lowers it
+($-0.76$).
 
 Two regimes must be distinguished. $\tau=0.30$ is not an operating point on the main graph (it
 is below the minimum cosine 0.324 and removes no node), so ``zero-sum'' does not even apply there.
@@ -1442,11 +1658,13 @@ result holds for intents outside vent / plan / recommend.
 \label{sec:limitations}
 
 \begin{enumerate}
-  \item \textbf{Scale and ecological validity.} 163 nodes, 237 edges, 76 queries, manually
-        constructed. The conclusions are limited to the emotional-companion setting. The
+  \item \textbf{Scale and ecological validity.} The main table uses 163 nodes, 237 edges, and 76
+        queries; the multi-user replication uses 205 nodes, 350 edges, and 100 queries
+        (Section~\ref{sec:multiuser}). Both are small, manually constructed synthetic datasets,
+        so the conclusions are limited to emotional-companion and group-chat settings. The
         ordering C $>$ D survives 30\% edge deletion (C$-$D 1.03--1.09), random rewiring of 30\%
         (0.39--0.72), an auto-built graph (0.37--0.76), and an embedding swap (1.26--1.49), but
-        the margin is sensitive to graph quality and this is still one scenario and one graph
+        the margin is sensitive to graph quality and this is still two graphs from one scenario
         family.
   \item \textbf{Insufficient data separability, and an inactive default threshold.}
         Same-scenario and cross-scenario cosine distributions overlap heavily (ROC AUC
@@ -1457,10 +1675,18 @@ result holds for intents outside vent / plan / recommend.
         but not the output budget. We therefore cannot validate the net benefit of purpose
         filtering with an absolute threshold; the result is only ``does not hold under the current
         representation and default configuration''. In E11 the threshold does start to work, but
-        it is a recalibrated threshold and does not vindicate the old value of 0.30.
-  \item \textbf{Noticeable jitter in a single run.} Rerunning the same query three times gives a
-        node-set Jaccard of 0.764 (8/70 identical), caused by tiny non-determinism in the remote
-        embedding service. Differences below 0.2 are therefore not treated as conclusions.
+        it is a recalibrated threshold and does not vindicate the old value of 0.30. On the
+        multi-user graph $\tau=0.30$ is again inactive (pass rate .999), whereas $\tau=0.45$
+        removes SOCIAL/SCENARIO bridge nodes and lowers group modeling ($U$ $-0.42$ to $-0.44$
+        under the Chinese judges; the direction agrees with gpt, whose magnitude is much
+        smaller). A percentile threshold (pct50) matches absolute $\tau=0.45$ at equal volume
+        ($\Delta U=-0.03$) but is not a quality gain.
+  \item \textbf{Jitter has moved from retrieval to generation.} Rerunning the same query three
+        times with the current code and a local bge-m3 gives a node-set Jaccard of 0.999
+        (69/70 identical), so retrieval is essentially deterministic; the earlier 0.764 came
+        from a remote embedding service. StoryRank output still varies (character similarity
+        0.84, minimum 0.42), and judge agreement is weak. Differences below about 0.2 are
+        therefore not treated as conclusions.
   \item \textbf{E1 products were not generated at the same time.} Ariadne was rerun with the
         current pipeline, whereas Graphiti and Mem0 outputs come from an archive. We recalibrated
         the judge on archived blocks, but differences in extraction versions cannot be fully
@@ -1469,7 +1695,10 @@ result holds for intents outside vent / plan / recommend.
   \item \textbf{LLM judges.} The aggregate $\alpha=0.738$ (E1) and 0.794 (E3) is moderate to
         good, not human agreement. Per dimension, $\alpha$ is only 0.50--0.78; relevance is the
         lowest (0.549 / 0.598 / 0.501 in E1 / E3 / E4), so relevance differences are directional
-        evidence rather than standalone conclusions.
+        evidence rather than standalone conclusions. In the multi-user replication agreement is
+        weaker (two-judge $\alpha$ .02--.65; .236--.486 with a third judge), and the effect
+        magnitudes of the English judge are about one sixth of the Chinese judges. We therefore
+        compare directions, not absolute magnitudes, across judges.
   \item \textbf{E9 is LLM-assisted coding.} The labels depend on a model comparing ``available
         facts''; they are suitable for distribution estimates and case selection, not for precise
         proportions.
@@ -1479,9 +1708,13 @@ result holds for intents outside vent / plan / recommend.
         only correct one, but it also reduces comparability with other benchmarks.
   \item \textbf{The jump axis and peak band are only partly validated.} At matched node count,
         removing the jump axis lowers relevance under all judges and comprehensibility under
-        qwen/deepseek, while richness and modeling are largely unchanged; the peak band shows no
-        measurable difference on any dimension. The mechanism claim is therefore limited to
-        graph-based selection plus the jump axis, not the peak band.
+        qwen/deepseek, while richness and modeling are largely unchanged. On the single-user
+        graph the peak band shows no measurable difference. On the multi-user graph it behaves
+        as a round-level output-volume valve: $\delta=0.05$ keeps about 83\% of the rounds,
+        $\delta=0.10$ equals the full union, and the difference between the two is at the
+        equivalence boundary. The mechanism claim therefore covers graph-based selection plus
+        the jump axis, with the peak band as a volume valve rather than a validated
+        same-budget quality mechanism.
   \item \textbf{The peak band deviates from its design intent.} The design is ``stop at the first
         peak''; the current implementation resets its timer when the score rises again and thus
         goes deeper on multi-peak chains. A controlled experiment shows that first-peak stopping
@@ -1495,6 +1728,12 @@ result holds for intents outside vent / plan / recommend.
         (Section~\ref{sec:e11}). The large archived gain is not reproducible under the current
         code, so the frame is reported as a negative result, not as evidence that the
         representation works.
+  \item \textbf{Cross-graph comparability is limited.} The single-user table uses four
+        dimensions, whereas the multi-user replication uses five (adding topic continuity), and
+        only 24 queries share the same text. We therefore compare directions and procedural
+        metrics (output size, band ratio, recall) across graphs, not absolute $U$. Multi-user
+        gold sets have a median of 1.5 nodes, so recall has a ceiling and is used only as a
+        process diagnostic.
   \item \textbf{Ethics.} Dialogue data are synthetic or de-identified and contain no real private
         information. Judges may carry language and cultural bias; anonymisation and per-query
         shuffling only partially control for it.
@@ -1517,17 +1756,25 @@ On 76 statement-style queries in an emotional-companion scenario:
         size, changing only the selection mechanism improves all four dimensions by $+1.42$ to
         $+1.73$ over vector top-$k$ (the selection-only variant by $+1.05$ to $+1.24$), with
         rank-biserial $r\approx1.00$ under all judges.
-  \item \textbf{Sub-mechanism level:} the purpose channel mainly raises \emph{output volume}:
+  \item \textbf{Sub-mechanism level:} the purpose channel mainly expands \emph{traceable coverage}:
         full emits about 7.4 more nodes than no\_purpose and is richer but less comprehensible
         and less relevant, while at equal size the difference between full, no\_purpose, and
-        random disappears ($\Delta U$ $-0.01$ to $+0.10$). A structured frame does not recover a
+        random disappears ($\Delta U$ $-0.01$ to $+0.10$); the equal-size null rules out a
+        per-node advantage, not the value of coverage. A structured frame does not recover a
         same-budget gain (E11).
+  \item \textbf{Multi-user replication:} on 205 nodes / 350 edges / 100 queries, the gain over a
+        single-user baseline is concentrated in group modeling ($+0.85$ to $+0.90$); the depth
+        optimum moves from hop5 to hop3; and the purpose channel remains a no-op at a fixed
+        budget ($\Delta U$ $+0.015$/$+0.037$, CIs crossing zero). Extra nodes are not noise by
+        membership: irrelevant injected content lowers $U$ by 0.76 while real other participants
+        raise it by 0.47.
 \end{itemize}
 
 The claim is therefore conditional. Graph-based set-valued selection (the combination tested in
 E3) is a stable source of gain in this setting. At matched size, the jump axis contributes
-relevance and readability rather than information volume, while the peak band remains
-unvalidated. The purpose-driven layer acts as an output-volume knob rather than a same-budget
+relevance and readability rather than information volume, while the peak band acts as a
+round-level output-volume valve (Section~\ref{sec:multiuser}) rather than a validated
+same-budget mechanism. The purpose-driven layer acts as a traceable-coverage knob rather than a same-budget
 selector. Three qualifications matter. First, the default
 $\tau=0.30$ filter is inactive on the main graph, so the negative result concerns the abstract
 purpose vector as a seeding/weighting signal, not purpose filtering as such. Second, the filter
@@ -1548,6 +1795,48 @@ data curation, visualization, writing---original draft, and writing---review and
 
 \fi
 \appendix
+
+\section{Per-Judge Dimensional Values (E1 / E3)}
+\label{app:judgevals}
+
+Exact per-judge values behind the four-dimensional figures in the main text (values are qwen /
+deepseek / gpt).
+
+\begin{table}[h]
+  \centering
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    System & Memory richness & Comprehensibility & User modeling & Relevance \\
+    \midrule
+    Ariadne  & 4.70 / 4.70 / 4.73 & 4.27 / 4.20 / 4.11 & 4.69 / 4.70 / 4.49 & 3.80 / 3.79 / 3.26 \\
+    Graphiti & 4.07 / 3.93 / 4.09 & 2.87 / 2.86 / 3.20 & 4.01 / 3.50 / 3.67 & 3.44 / 2.96 / 3.00 \\
+    Mem0     & 3.31 / 3.74 / 3.71 & 2.47 / 3.30 / 3.30 & 2.86 / 3.06 / 3.34 & 3.21 / 2.83 / 2.91 \\
+    \bottomrule
+  \end{tabular}
+  \caption{E1: rubric dimensions per judge (behind Figure~\ref{fig:e1dims}).}\label{tab:e1dims}
+\end{table}
+
+\begin{table}[h]
+  \centering
+  \small
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    Judge & Condition & Memory richness & Comprehensibility & User modeling & Relevance \\
+    \midrule
+    qwen & par\_story & 4.67 & \textbf{4.87} & 4.66 & \textbf{4.04} \\
+    qwen & par\_raw & \textbf{4.89} & 2.84 & 4.41 & 3.74 \\
+    qwen & vector\_raw & 3.84 & 2.36 & 2.81 & 2.71 \\
+    deepseek & par\_story & 4.53 & \textbf{4.79} & 4.50 & \textbf{3.36} \\
+    deepseek & par\_raw & \textbf{4.79} & 3.40 & 4.61 & 3.20 \\
+    deepseek & vector\_raw & 3.87 & 2.51 & 3.16 & 2.36 \\
+    gpt & par\_story & 4.66 & \textbf{4.77} & 4.41 & \textbf{3.30} \\
+    gpt & par\_raw & \textbf{4.79} & 3.53 & 4.50 & 3.17 \\
+    gpt & vector\_raw & 3.59 & 2.69 & 2.83 & 2.44 \\
+    \bottomrule
+  \end{tabular}
+  \caption{E3: four-dimensional breakdown per judge (behind Figure~\ref{fig:e3dims}).}\label{tab:e3dims}
+\end{table}
 
 \section{Old Retrieval Metrics (Diagnostics Only)}
 \label{app:oldmetrics}
@@ -1652,29 +1941,33 @@ qualifier.
 \subsection{Output Stability (E7)}
 \label{sec:stability}
 
-\emph{Historical note: the numbers below come from the old code and are not part of the current
-evidence chain; rerun before citing them.}
-
-With purposes injected and inference randomness removed, 70 queries were rerun three times
-(Table~\ref{tab:e7}).
+With purposes injected and inference randomness removed, 70 queries were rerun three times.
+The 2026-12-11 rerun uses the current code and a local bge-m3 embedding:
 
 \begin{table}[t]
   \centering
   \small
-  \begin{tabular}{@{}lcccc@{}}
+  \begin{tabular}{@{}llcc@{}}
     \toprule
-    Arm & node-set Jaccard & $p_{05}$ & identical in 3/3 & node-count range \\
+    Layer & Metric & Old (remote embedding) & New (local bge-m3) \\
     \midrule
-    par & \textbf{0.764} & 0.425 & 8/70 & 7.5 \\
-    vector\_purpose & 0.871 & 0.610 & 8/70 & 7.5 \\
+    Retrieval (par) & node-set Jaccard / $p_{05}$ & 0.764 / 0.425 & \textbf{0.999 / 1.000} \\
+    Retrieval (par) & identical in 3/3 & 8/70 & \textbf{69/70} \\
+    Retrieval (par) & node-count range & 7.5 & \textbf{0.04} \\
+    Retrieval (vector\_purpose) & Jaccard / $p_{05}$ & 0.871 / 0.610 & 0.994 / 0.957 \\
+    Generation (StoryRank) & character similarity / min & 0.837 / 0.669 & 0.840 / 0.422 \\
     \bottomrule
   \end{tabular}
-  \caption{E7: rerun stability (three runs per query; old code, historical reference only).}\label{tab:e7}
+  \caption{E7: rerun stability (three runs per query). The old row used a remote embedding
+  service; the new row uses the current code and local embeddings.}\label{tab:e7}
 \end{table}
 
-A single run carries considerable jitter, caused by tiny non-determinism in the remote embedding
-service (the same text can swap rank between two calls). This is why every comparison in the
-paper is stated only when the difference is at least 0.2.
+Retrieval is now essentially deterministic, so the earlier 0.764 is attributable mainly to
+non-determinism in the remote embedding service rather than to the retrieval algorithm. Jitter
+remains in the generation layer (StoryRank sampling) and in judge scores. Code and environment
+changed together between the two runs, so the difference cannot be attributed to either alone;
+the new numbers are the reproducibility reference for the current artifact. Differences below
+about 0.2 are still not treated as conclusions.
 
 \section{Evaluation Materials}
 \label{app:materials}
@@ -1688,15 +1981,28 @@ short excerpts, and the data and model versions with dates.
 
 \begin{itemize}
   \item Data: 163 nodes / 237 edges, 26 dialogue batches, 76 queries; an intent set of 10
-        scenarios $\times$ 3 intents (E5; E11 reuses the same 30 items); and L / M / H graphs
-        (163 / 253 / 343 nodes, E10).
+        scenarios $\times$ 3 intents (E5; E11 reuses the same 30 items); L / M / H graphs
+        (163 / 253 / 343 nodes, E10); and a multi-user group-chat graph (205 nodes / 350 edges,
+        100 queries, Section~\ref{sec:multiuser}).
   \item Systems: Ariadne, Mem0 (Chinese patch), Graphiti (self-hosted with Neo4j).
   \item Judges: qwen3.8-flash, deepseek-v4-flash, gpt-5.6-luna. gemini-3.7-flash was removed
         from the main table because of system-name confusion and gateway timeouts; its outputs
-        are kept for reference only.
+        are kept for reference only. In the multi-user replication gpt-5.6-luna is run with
+        \texttt{reasoning\_effort=low} and used only to check directions, not magnitudes.
   \item Scoring: temperature 0, structured output, side-by-side presentation, per-query
         anonymised shuffling; stability is measured separately by E7 (three reruns).
+  \item Multi-user revision (2026-12-12): adds the five-dimension replication, the percentile
+        purpose filter (\texttt{purpose\_filter\_percentile/floor/min\_candidates}, default off),
+        the relative-$\delta$ comparison, paired-bootstrap equivalence checks, and the E7 rerun
+        (\texttt{stability\_20261211.json}).
   \item Code, data, and prompts are released with the preprint artifact.
+  \item Version: v0.5.4, 2026-12-12. Relative to v0.5.3 this revision adds the multi-user
+        group-chat replication (Section~\ref{sec:multiuser}: 205 nodes / 350 edges, 100 queries,
+        five-dimension rubric), the dedicated peak-band $\delta$ sweep and the joint
+        $\tau\times\delta$ grid with the valves-in-series law (Sections~\ref{sec:e16} and
+        \ref{sec:peakvalve}), reframes the purpose channel as traceable coverage, converts the
+        jump-axis weight matrix and the E1/E3 dimensional tables into figures (per-judge values
+        kept in Appendix~\ref{app:judgevals}), and reruns E7 under the current code.
   \item Version: v0.5.3, 2026-12-03. Relative to v0.5.2 this revision adds per-dimension
         paired intervals and per-dimension reliability (relevance is the least reliable
         dimension, $\alpha\approx0.50$--0.60), makes the E3 node-count matching explicit, reports

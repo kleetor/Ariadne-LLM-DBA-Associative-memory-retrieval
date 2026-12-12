@@ -50,6 +50,14 @@ PARAM_SPEC = [
     ("purpose_filter_threshold", "scoring", "目的回归阈值", "float", 0.0, 1.0, 0.05,
      "低于该目的关联度的候选被过滤；默认 0.30 在 163 节点主图上不删任何候选，有效工作点在 0.45–0.55"),
     ("purpose_filter_decay", "scoring", "目的阈值逐跳衰减", "float", 0.0, 1.0, 0.05, "0 表示固定阈值不衰减"),
+    ("purpose_filter_sigma", "scoring", "目的阈值（μ+kσ）", "float", 0.0, 3.0, 0.1,
+     ">0 时每跳用 μ+kσ 过滤；0 关闭；与分位点模式二选一（分位点优先）"),
+    ("purpose_filter_percentile", "scoring", "目的阈值（分位点）", "float", 0.0, 100.0, 5.0,
+     ">0 时按本跳候选目的余弦的该分位点过滤；0 关闭；候选不足时回落绝对阈值"),
+    ("purpose_filter_floor", "scoring", "目的阈值下限", "float", 0.0, 1.0, 0.05,
+     "分位点模式下的绝对下限，保留弃权能力；0 表示不设"),
+    ("purpose_filter_min_candidates", "scoring", "分位点最小候选数", "int", 0, 100, 1,
+     "候选少于此数时分位点不稳定，回落绝对阈值"),
     ("peak_tolerance", "scoring", "峰值带宽（绝对）", "float", 0.0, 1.0, 0.01,
      "轮均分 ≥ 峰值 − δ 的轮进入输出；δ 过大时接近全保留"),
     ("peak_tolerance_ratio", "scoring", "峰值带宽（相对）", "float", 0.0, 1.0, 0.01,
@@ -105,6 +113,10 @@ _SCALAR_DEFAULTS = {
     "purpose_weight_coef": 0.5,       # PurposeDrivenRetriever(purpose_weight_coef=0.5)
     "purpose_filter_threshold": 0.30,  # 构造参数；bge-m3 上标定值（非 0.2）
     "purpose_filter_decay": 0.0,      # 构造参数；0 表示固定阈值
+    "purpose_filter_sigma": 0.0,      # 构造参数；>0 走 μ+kσ（T1）
+    "purpose_filter_percentile": 0.0,  # 构造参数；>0 走本跳分位点（T2）
+    "purpose_filter_floor": 0.0,      # 构造参数；分位点模式的绝对下限
+    "purpose_filter_min_candidates": 10,  # 构造参数；分位点模式的最小候选数
     "peak_tolerance": 0.10,           # 构造参数；绝对带宽，与 PeakFinder 库默认一致
     "peak_tolerance_ratio": 0.0,      # 构造参数；0 表示走绝对模式
 }

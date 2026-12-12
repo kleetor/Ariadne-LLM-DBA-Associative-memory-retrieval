@@ -262,6 +262,9 @@ class PurposeDrivenRetriever:
         purpose_filter_threshold: float = 0.30,
         purpose_filter_decay: float = 0.0,
         purpose_filter_sigma: float = 0.0,
+        purpose_filter_percentile: float = 0.0,
+        purpose_filter_floor: float = 0.0,
+        purpose_filter_min_candidates: int = 10,
         peak_tolerance: float = 0.10,
         peak_tolerance_ratio: float = 0.0,
         peak_strict: bool = False,
@@ -298,6 +301,15 @@ class PurposeDrivenRetriever:
         # 相对形式只依赖**本跳候选自身的分布**，因而与模型尺度无关。
         # 默认 0 = 走绝对阈值，行为与改造前逐字一致。
         self.purpose_filter_sigma = purpose_filter_sigma
+        # 分位点模式（T2）：>0 时每跳按本跳候选目的余弦的该分位点过滤。
+        # 与绝对值模式不同，它只依赖**本跳候选自身的排序**，跨语料/embedding 尺度稳定。
+        # 两个附加约束：
+        #   floor：绝对下限，保留"弃权"能力——纯相对阈值会永远保留 q% 候选，
+        #          连"该返回空"的查询也会被填满；
+        #   min_candidates：候选太小时分位数不稳定，回落绝对阈值。
+        self.purpose_filter_percentile = purpose_filter_percentile
+        self.purpose_filter_floor = purpose_filter_floor
+        self.purpose_filter_min_candidates = purpose_filter_min_candidates
         self.path_tracker = path_tracker  # 可选：PathTracker 实例
 
     @property
@@ -758,6 +770,11 @@ class PurposeDrivenRetriever:
             # {mem_id: {content, jump_weight, from, rel_type, is_reverse, purpose_score}}
             if purpose_blind:
                 hop_threshold = 0.0
+            elif (self.purpose_filter_percentile > 0
+                  and candidate_scores.size >= self.purpose_filter_min_candidates):
+                # 分位点模式（T2）：阈值 = 本跳候选的 q 分位；floor 保留弃权能力。
+                pct_thr = float(np.percentile(candidate_scores, self.purpose_filter_percentile))
+                hop_threshold = max(pct_thr, float(self.purpose_filter_floor))
             elif self.purpose_filter_sigma > 0 and candidate_scores.size:
                 # 相对阈值（T1）：只依赖**本跳候选自身**的分布，与 embedding 尺度无关。
                 # 取 μ+kσ 而非分位数，是为了在候选很少（<10 条）时也稳定。

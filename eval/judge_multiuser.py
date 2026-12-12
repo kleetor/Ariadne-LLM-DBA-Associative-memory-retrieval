@@ -44,12 +44,14 @@ def main() -> int:
     ap.add_argument("--ctx", default="eval/outputs/band_participation/context_multiuser_smoke.json")
     ap.add_argument("--out", default="eval/outputs/band_participation/judge_multiuser_smoke_qwen.json")
     ap.add_argument("--model", default="qwen3.8-flash")
+    ap.add_argument("--reasoning-effort", default=None,
+                    help="透传 reasoning_effort（如 low）：gpt 系模型不支持 thinking 开关，靠它压延迟")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--attempts", type=int, default=5)
     args = ap.parse_args()
 
     _load_dotenv(ROOT / ".env")
-    llm = build_judge_llm(args.model)
+    llm = build_judge_llm(args.model, reasoning_effort=args.reasoning_effort)
     prompt = ChatPromptTemplate.from_messages([("system", SYSTEM), ("human", HUMAN)])
     chain = prompt | llm
     ctx = json.loads((ROOT / args.ctx).read_text(encoding="utf-8"))

@@ -90,8 +90,9 @@ and no human user study; the weight matrix is a fixed prior and the purposes are
 hand.
 
 \par\smallskip
-\noindent\textbf{Conclusions.} Associative selection is a reliable gain. The purpose channel acts
-as a traceable-coverage knob rather than a same-budget selector: its default threshold is inactive,
+\noindent\textbf{Conclusions.} Associative selection is a reliable gain. The purpose channel
+expands traceable coverage rather than selecting better nodes at the same budget: its default
+threshold is inactive,
 raising $\tau$ is zero-sum, and $\tau$ should be parameterized by a cosine quantile. A structured
 frame is a negative result under the current representation. A multi-user replication preserves
 these conclusions and adds that ``out of scope'' has no intrinsic polarity.
@@ -407,6 +408,8 @@ purpose embedding $e_p$. The purpose is not a paraphrase of the query; it abstra
 user wants to do, or how the user wants to be understood. A candidate $v$ enters the output
 only if $\cos(e_v,e_p)\ge\tau_p$, with $\tau_p=0.30$ by default. The value is bound to the
 embedding model and must be re-calibrated when the model changes (Section~\ref{sec:e16}).
+In the current 163-node corpus this default sits below the minimum purpose--node cosine (0.324)
+and therefore removes no candidate (Section~\ref{sec:e16}).
 
 The purpose has two roles: it \emph{filters} semantic neighbours that are unrelated to the
 current intent, and it \emph{orders} the candidates that survive, replacing query-to-node
@@ -594,6 +597,11 @@ and procedural metrics.
   may move opposite to the other three.}\label{tab:rubric}
 \end{table}
 
+Relevance changing sign across contrasts is not a contradiction: it measures centrality to the
+current query, not modeling value. It rises with graph selection in E3 (Section~\ref{sec:e3})
+and falls when output expands or the threshold relaxes in E4/E16
+(Sections~\ref{sec:e4} and \ref{sec:e16}); both are consistent with this definition.
+
 \subsection{Judges and Reliability}
 
 The primary judge is \texttt{qwen3.8-flash}; the cross-judges are \texttt{deepseek-v4-flash} and
@@ -646,7 +654,10 @@ main-table metrics; the retrieval-side numbers in Appendix~A serve as mechanism 
 \label{sec:data}
 
 The data are an emotional-companion scenario with a 163-node / 237-edge memory graph, 26
-two-party dialogue batches, 76 statement-style queries, and nine capability categories. The gold
+two-party dialogue batches, and 76 statement-style queries in nine capability categories
+(single\_fact 14 / preference 8 / multi\_hop 9 / knowledge\_update 6 / temporal 10 /
+cross\_scene 7 / assistant\_behavior 8 / mixed\_memory 8 / abstention 6); the 6 abstention
+queries are excluded from the main scoring, leaving 70. The gold
 graph is a reference, not an upper bound; robustness under an auto-built graph, structural
 perturbation, and an embedding swap is checked in Section~\ref{sec:e3}. The
 systems are \textbf{Ariadne} (PAR plus story assembly, the full pipeline of this paper),
@@ -726,7 +737,8 @@ per-judge values in Appendix~\ref{app:judgevals}).
 
 \paragraph{Boundary.}
 This comparison is between \emph{complete systems}. Ariadne, Graphiti, and Mem0 differ in
-extraction, graph maintenance, and assembly at the same time, so E1 cannot serve as causal
+extraction, graph maintenance, and assembly (including the narrative-block format) at the same
+time, so E1 cannot serve as causal
 evidence for PAR. It answers only whether this full pipeline produces more useful context.
 
 \subsection{Judge Reliability (E2)}
@@ -791,8 +803,10 @@ mind.
 \label{sec:e3}
 
 E1 cannot attribute the gain to PAR, so we run a second experiment with the same graph, the same
-queries, and the same assembler, changing only the memory-selection mechanism. The three arms
-are matched per query in node count, and the vector arm carries \emph{no} graph edges.
+queries, and the same assembler, changing only the memory-selection mechanism. PAR is retrieved
+once: par\_story and par\_raw share the same node set and differ only in rendering. The vector
+arm takes top-$k$ on the same graph with $k$ set per query to PAR's node count (matched size),
+and carries \emph{no} graph edges.
 Table~\ref{tab:e3} reports the three arms.
 
 \begin{table}[t]
@@ -1740,8 +1754,8 @@ The claim is therefore conditional. Graph-based set-valued selection (the combin
 E3) is a stable source of gain in this setting. At matched size, the jump axis contributes
 relevance and readability rather than information volume, while the peak band acts as a
 round-level output-volume valve (Section~\ref{sec:multiuser}) rather than a validated
-same-budget mechanism. The purpose-driven layer acts as a traceable-coverage knob rather than a same-budget
-selector. Three qualifications matter. First, the default
+same-budget mechanism. The purpose-driven layer expands traceable coverage rather than
+selecting better nodes at the same budget. Three qualifications matter. First, the default
 $\tau=0.30$ filter is inactive on the main graph, so the negative result concerns the abstract
 purpose vector as a seeding/weighting signal, not purpose filtering as such. Second, the filter
 enters a zero-sum regime at 0.45--0.55, where it trades output size for precision, and the

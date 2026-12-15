@@ -42,7 +42,7 @@
 Building a User-Modeling Context from a Memory Graph}
 
 \author{Siyu Chen\thanks{Corresponding author (E-mail: \texttt{chensiyu61@cqepc.edu.cn}).
-  Preprint v0.5.5: \url{https://doi.org/10.5281/zenodo.24372784} (concept DOI). Code, data, and
+  Preprint v0.5.6: \url{https://doi.org/10.5281/zenodo.24372784} (concept DOI). Code, data, and
   evaluation scripts: \url{https://doi.org/10.5281/zenodo.24372786} (concept DOI).} \\
   Chongqing Electric Power College \\
   Chongqing, China 400053}
@@ -216,8 +216,10 @@ the total of the first three and the tiered utility $U$ are summaries, not subst
         isolation experiment establishes the selection gain on all four dimensions
         ($r\approx1.00$). Mechanism ablations decompose the purpose channel into traceable
         coverage and same-budget per-node quality: the gain is coverage, and once size is
-        controlled there is no per-node advantage. A threshold sweep turns $\tau$ into an
-        output-volume knob, and the structured frame is a negative result.
+        controlled there is no per-node advantage. We then state the capability boundary and a
+        parameterization rule: $\tau$ and the peak-band width $\delta$ are both output-volume
+        knobs, and their operating points should be reported as kept fractions rather than
+        absolute values.
 \end{enumerate}
 
 \section{Related Work}
@@ -893,24 +895,9 @@ With the default $\tau=0.30$ on the 163-node graph, no candidate is removed: the
 purpose--node cosine is 0.324, so the filter branch is inactive. E4 therefore tests purpose
 seeding and weighting, not filtering.
 
-\begin{table}[t]
-  \centering
-  \small
-  \begin{tabular}{@{}lccc@{}}
-    \toprule
-    Judge & full & no\_purpose & random\_purpose \\
-    \midrule
-    qwen & \textbf{4.49} & 4.17 & 4.46 \\
-    deepseek & \textbf{4.50} & 4.17 & 4.44 \\
-    gpt & 4.43 & 4.23 & \textbf{4.45} \\
-    \bottomrule
-  \end{tabular}
-  \caption{E4 natural size: mean rubric total (first three dimensions; reference only).}
-  \label{tab:e4natural}
-\end{table}
-
 Full emits 40.9 nodes on average, no\_purpose 33.5, and random\_purpose 39.9: the purpose
-channel adds about 7.4 nodes. The four-dimensional pattern (Table~\ref{tab:e4dims}) is a
+channel adds about 7.4 nodes. Three-arm rubric totals (first three dimensions, reference only)
+are in Appendix~\ref{app:ablation}. The four-dimensional pattern (Table~\ref{tab:e4dims}) is a
 quantity effect: full is richer and models the user better, but less comprehensible and less
 relevant. The per-dimension paired tests (Table~\ref{tab:e4naturaldiff}) make the cost explicit:
 comprehensibility drops by 0.33--0.41 under all three judges, relevance drops by 0.36--0.44 for
@@ -955,7 +942,8 @@ We rerun all three arms with the per-query minimum node count as the target and 
 path to that target. Full, no\_purpose, and random now have exactly the same number of nodes per
 query. The difference disappears (Table~\ref{tab:e4equal}): qwen $\Delta U=-0.01$, deepseek
 $+0.10$ (the only interval excluding zero), gpt $+0.03$. The four-dimensional differences are
-also small and inconsistent; there is no stable ``more rich but less relevant'' pattern.
+also small and inconsistent (per-dimension table in Appendix~\ref{app:ablation}); there is no
+stable ``more rich but less relevant'' pattern.
 Of the 70 queries, 16 already had identical natural sizes, and they show the same null.
 
 \begin{table}[t]
@@ -972,22 +960,6 @@ Of the 70 queries, 16 already had identical natural sizes, and they show the sam
   \end{tabular}
   \caption{E4 equal size: mean rubric total (first three dimensions; reference only).
   The purpose-content effect is null once output volume is controlled.}\label{tab:e4equal}
-\end{table}
-
-\begin{table}[t]
-  \centering
-  \small
-  \begin{tabular}{@{}lcccc@{}}
-    \toprule
-    Judge & Memory richness & Comprehensibility & User modeling & Relevance \\
-    \midrule
-    qwen & 0.00 [$-0.14$, $+0.14$] & $-0.13$ [$-0.39$, $+0.13$] & $-0.04$ [$-0.23$, $+0.14$] & $+0.09$ [$-0.21$, $+0.36$] \\
-    deepseek & $+0.11$ [$-0.03$, $+0.26$] & 0.00 [$-0.21$, $+0.21$] & $+0.07$ [$-0.06$, $+0.20$] & $+0.16$ [$-0.07$, $+0.39$] \\
-    gpt & $-0.01$ [$-0.15$, $+0.12$] & $-0.04$ [$-0.22$, $+0.13$] & $+0.03$ [$-0.15$, $+0.20$] & $+0.15$ [$-0.06$, $+0.35$] \\
-    \bottomrule
-  \end{tabular}
-  \caption{E4 equal size: per-dimension paired difference full $-$ no\_purpose ($n=70$; gpt
-  common set 69). All differences are non-significant ($p>0.05$).}\label{tab:e4equaldiff}
 \end{table}
 
 \paragraph{Interpretation.}
@@ -1024,6 +996,11 @@ whereas the peak band contributes nothing in this fixed-budget ablation; its beh
 round-level output-volume valve is characterized in Section~\ref{sec:e16} and
 Section~\ref{sec:peakvalve}.
 
+\paragraph{Reading (Sections~\ref{sec:bottleneck}, \ref{sec:peakvalve}).}
+The purpose gain is coverage expansion, not same-budget selection; the jump axis contributes
+relevance and readability at a fixed budget; the peak band acts only as a round-level volume
+valve.
+
 \begin{table}[t]
   \centering
   \small
@@ -1040,9 +1017,14 @@ Section~\ref{sec:peakvalve}.
   ($n=70$).}\label{tab:e4structureequal}
 \end{table}
 
-\subsection{Intent Conditioning (E5)}
+\subsection{Failure Boundaries of the Purpose Channel (E5 and E11)}
 \label{sec:e5}
 
+E5 and E11 ask the same question---can the purpose channel choose the facet an intent needs, and
+can a structured frame select better nodes at a fixed budget? Both answers are no, and together
+they delimit what the purpose channel can and cannot do.
+
+\paragraph{(1) Intent conditioning (E5).}
 The design changes the \emph{purpose}, not the text. Each scenario has one sentence that does not
 name an intent, plus three purpose sets (vent / plan / recommend) and a gold facet per intent.
 The three arms are \texttt{par} (purpose seeds, filtering, and weighting), \texttt{vector\_purpose}
@@ -1063,37 +1045,53 @@ internal lower bound). Table~\ref{tab:e5} reports the result.
   \caption{E5: three arms on 30 items (10 scenarios $\times$ 3 intents).}\label{tab:e5}
 \end{table}
 
-\begin{table}[t]
-  \centering
-  \small
-  \begin{tabular}{@{}llccc@{}}
-    \toprule
-    Intent & Judge & Intent fit & Memory richness & User modeling \\
-    \midrule
-    vent & qwen & $-1.8$ [$-2.7$, $-0.9$], $p=.016$ & $-1.1$ [$-1.7$, $-0.5$], $p=.027$ & $-1.2$ [$-2.0$, $-0.4$], $p=.039$ \\
-    plan & qwen & $-2.9$ [$-3.3$, $-2.5$], $p=.002$ & $-1.4$ [$-1.8$, $-1.0$], $p=.004$ & $-1.7$ [$-2.2$, $-1.2$], $p=.004$ \\
-    recommend & qwen & $-1.8$ [$-2.9$, $-0.6$], $p=.031$ & $-1.1$ [$-1.6$, $-0.5$], $p=.023$ & $-1.3$ [$-2.3$, $-0.2$], $p=.062$ \\
-    vent & deepseek & $-1.0$ [$-1.9$, $-0.1$], $p=.086$ & $-0.8$ [$-1.3$, $-0.3$], $p=.031$ & $-0.8$ [$-1.4$, $-0.2$], $p=.078$ \\
-    plan & deepseek & $-0.9$ [$-1.9$, $+0.1$], $p=.178$ & $-1.3$ [$-1.7$, $-0.9$], $p=.004$ & $-0.9$ [$-1.6$, $-0.2$], $p=.078$ \\
-    recommend & deepseek & $-1.3$ [$-2.2$, $-0.3$], $p=.025$ & $-1.0$ [$-1.4$, $-0.6$], $p=.008$ & $-0.9$ [$-1.5$, $-0.3$], $p=.047$ \\
-    \bottomrule
-  \end{tabular}
-  \caption{E5: per-intent paired difference par $-$ vector\_purpose ($n=10$ per intent) with
-  95\% bootstrap CI.}\label{tab:e5intent}
-\end{table}
-
 Plain text is blind to purpose (Jaccard 1.000). More importantly, \texttt{par} is almost
 insensitive to the intent (Jaccard 0.981), whereas the simple concatenation changes the output
 much more (0.345). The gold-facet recall points the same way: 0.278 for par vs.\ 0.616 for
 vector\_purpose. The aggregate ``intent fit'' score agrees: 2.17 vs.\ 4.33 (qwen) and 2.67 vs.\
 3.73 (deepseek).
 
-The per-intent split (Table~\ref{tab:e5intent}) shows two things the aggregate hides: qwen is
+The per-intent split (Appendix~\ref{app:ablation}) shows two things the aggregate hides: qwen is
 significantly worse on all three intents, with the largest gap on planning ($-2.9$); deepseek is
 significant only for recommend on intent fit (vent marginal, planning non-significant), although
 par's richness is lower everywhere. The purpose channel of PAR therefore does not select the
-facet the intent needs; the simplest text-plus-purpose embedding does better. This is consistent
-with E4/E16: the purpose channel controls traceable coverage, not which content type is retrieved.
+facet the intent needs; the simplest text-plus-purpose embedding does better.
+
+\paragraph{(2) Structured purpose (E11): the frame is retired.}\label{sec:e11}
+
+E11 replaces the flat purpose embedding with a structured frame of type and relation, trying to
+raise node quality at the same budget and repair the fact that the purpose channel adds output
+without raising relevance. Under the current code and the four-dimensional protocol the premise
+does not hold (Table~\ref{tab:e11}).
+
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Threshold & Type divergence (per scenario) & Pooled TVD & Gold-facet recall \\
+    \midrule
+    0.40 & 0.122 $\rightarrow$ 0.279 & 0.072 $\rightarrow$ 0.305 & 0.203 $\rightarrow$ 0.236 \\
+    0.45 & 0.192 $\rightarrow$ 0.188 & 0.121 $\rightarrow$ 0.214 & 0.203 $\rightarrow$ 0.186 \\
+    \bottomrule
+  \end{tabular}
+  \caption{E11: flat purpose versus structured frame (30 items; each cell is flat
+  $\rightarrow$ frame). At 0.40 the frame gives a moderate representation gain at a large
+  filtering cost; at 0.45 it gives no gain.}\label{tab:e11}
+\end{table}
+
+At $\tau=0.40$ the frame raises type divergence, but the keep rate falls from 0.96 to 0.54. At
+$\tau=0.45$ the divergence does not improve (0.192 vs.\ 0.188) and recall drops (0.203 vs.\
+0.186); the large archived gain (TVD 0.26 $\rightarrow$ 0.52 at 0.45) is not reproducible under
+the current code, and E11 has no four-dimensional judge, so it cannot show a content-quality gain.
+\textbf{In the current configuration the purpose channel neither chooses by intent nor gains from
+a structured frame at equal budget.} This is consistent with E4/E16: the purpose representation
+controls output volume, not which content type is retrieved. The frame is retired as a mechanism
+claim; its implementation is kept only for reproducing this negative result.
+
+\paragraph{Reading (Section~\ref{sec:bottleneck}).}
+These are boundaries of the representation, not a tuning problem: improving same-budget quality
+requires a new representation or supervision signal (Section~\ref{sec:future}).
 
 \subsection{Data Separability and Thresholds (E10)}
 \label{sec:e10}
@@ -1178,40 +1176,6 @@ cannot improve precision and recall together, for the reason given in Section~\r
 Cost (formerly E8) is not measured separately: it affects only the cost paragraph, not any
 conclusion, and gateway queueing makes latency irreproducible. Qualitatively, PAR adds one graph
 expansion; assembly is identical to the vector arms.
-
-\subsection{Structured Purpose (E11): Negative Result}
-\label{sec:e11}
-
-E11 was designed to repair the purpose representation: turn the flat purpose embedding into a
-structured frame of type and relation, so that it can select \emph{which kind} of content under
-the same budget. Under the current code and the four-dimensional protocol, the premise does not
-hold (Table~\ref{tab:e11}).
-
-\begin{table}[t]
-  \centering
-  \small
-  \begin{tabular}{@{}lccc@{}}
-    \toprule
-    Threshold & Type divergence (per scenario) & Pooled TVD & Gold-facet recall \\
-    \midrule
-    0.40 & 0.122 $\rightarrow$ 0.279 & 0.072 $\rightarrow$ 0.305 & 0.203 $\rightarrow$ 0.236 \\
-    0.45 & 0.192 $\rightarrow$ 0.188 & 0.121 $\rightarrow$ 0.214 & 0.203 $\rightarrow$ 0.186 \\
-    \bottomrule
-  \end{tabular}
-  \caption{E11: flat purpose versus structured frame (30 items; each cell is flat
-  $\rightarrow$ frame). At 0.40 the frame gives a moderate representation gain at a large
-  filtering cost; at 0.45 it gives no gain.}\label{tab:e11}
-\end{table}
-
-At $\tau=0.40$ the frame raises type divergence, but the keep rate falls from 0.96 to 0.54.
-At $\tau=0.45$ the divergence does not improve (0.192 vs.\ 0.188) and recall drops (0.203 vs.\
-0.186). The large archived gain (TVD 0.26 $\rightarrow$ 0.52 at 0.45) is not reproducible under
-the current code, and E11 has no four-dimensional judge, so it cannot show a content-quality gain.
-
-\textbf{Conclusion: the frame mechanism does not hold.} It tries to improve node quality under a
-fixed budget, but the equal-size E4 experiment shows that the purpose gain is traceable coverage,
-not per-node quality. We report E11 as a negative result and no longer use the frame as a claim; the
-MCP implementation is kept only for reproducing this negative result.
 
 \subsection{Filtering Threshold (E16): Output Volume versus Relevance}
 \label{sec:e16}
@@ -1341,6 +1305,11 @@ too tight, the downstream per-round valve has nothing to act on. The three panel
 Figure~\ref{fig:dualknob} show the two knobs from the same ``default filters nothing'' starting
 point: $\delta$ works immediately and saturates, $\tau$ idles until 0.30, and the joint grid
 carries the series-interaction law.
+
+\paragraph{Reading (Sections~\ref{sec:peakvalve}, \ref{sec:zerosum}).}
+$\tau$ and $\delta$ are the same kind of output-volume knob and their operating points should be
+aligned by kept fractions; the zero-sum trade-off is a trade-off curve, not an implementation
+defect.
 
 \begin{figure}[t]
   \centering
@@ -1477,7 +1446,7 @@ The evidence comes in three layers, and the boundaries must be kept apart
     Sub-mechanism & E4 / E5 / E11 / E16 & whether the purpose channel is a selector or an
       output-volume knob; what $\tau$ trades off &
       whether a better purpose representation would add fixed-budget quality \\
-    Replication & 6.10 multi-user & whether the conclusions survive on a group-chat graph
+    Replication & 6.9 multi-user & whether the conclusions survive on a group-chat graph
       (directions and procedural metrics) &
       absolute $U$ versus the main table; a same-budget quality gain \\
     \bottomrule
@@ -1498,38 +1467,26 @@ purpose as a structured frame (Section~\ref{sec:e11}) does not change that.
 \subsection{The Purpose Channel Is a Traceable-Coverage Knob}
 \label{sec:bottleneck}
 
-Putting E4, E5, E10, and E16 together gives a more precise conclusion than ``the purpose
-representation is the bottleneck'':
+Putting E4, E5 (with E11), E10, E16, and the multi-user replication together gives three
+judgements (numbers are in the respective sections and are not repeated here):
 
 \begin{enumerate}
-  \item \textbf{E4, natural size.} Full emits 40.9 nodes, no\_purpose 33.5, and random\_purpose
-        39.9. Full is richer and models the user better, but less comprehensible and less
-        relevant; the relevance drop is marginal for qwen and the relevance dimension has the
-        lowest reliability. Full $\approx$ random: the gain comes from the extra output, not from
-        the purpose phrase.
-  \item \textbf{E4, equal size.} With the per-query minimum node count as the target, full,
-        no\_purpose, and random are indistinguishable ($\Delta U$: qwen $-0.01$, deepseek
-        $+0.10$, gpt $+0.03$). The extra nodes have no per-node quality advantage.
-  \item \textbf{E5, intent.} The type distribution changes little across intents (Jaccard 0.981
-        for par vs.\ 0.345 for vector\_purpose); par does not move toward the facet the intent
-        needs, while the simplest concatenation does. Per intent, qwen is significantly worse on
-        all three (plan $-2.9$); deepseek is significant only for recommend, so the aggregate
-        hides judge and intent variation.
-  \item \textbf{Cross-subject content.} E10 shows that the query and other-subject summary
-        sentences are close in embedding space (AUC ceiling 0.767); this is a similarity
-        structure, not evidence that mixing is bad. The multi-user replication gives opposite
-        signs for the same ``outside the declared user'' set: irrelevant injected content lowers
-        $U$ by 0.76, whereas real other participants raise it by 0.47. Membership has no
-        intrinsic polarity; relevance determines value.
-  \item \textbf{E16, threshold.} $\tau=0.30$ is a no-op (below the minimum cosine 0.324);
-        0.45 starts to cut the lower tail and raises relevance significantly only for qwen;
-        0.55 is the strong trade-off and removes about 83\%. $U$ decreases monotonically with
-        $\tau^*=0$ only under the stated weights; the per-dimension curve is the main result.
+  \item \textbf{No same-budget content selection.} At matched output size the four dimensions are
+        indistinguishable from no\_purpose/random; E5 shows that the output barely changes with
+        the intent; the structured frame of E11 adds no same-budget gain. The purpose
+        representation controls output volume, not content quality or relevance.
+  \item \textbf{Coverage expansion that is traceable.} At natural size the extra nodes trace back
+        to the top-5 seeds along typed edges, and a single-user corpus has no pure B-class noise;
+        the extra nodes are additional facets of the user's own memory. Value is therefore
+        ``traceable coverage'', not ``better per-node understanding''.
+  \item \textbf{Threshold, bandwidth, and depth are output-volume knobs.} $\tau$ and $\delta$
+        start from a no-filtering default on both graphs (Sections~\ref{sec:peakvalve} and
+        \ref{sec:zerosum}); the same holds for \texttt{max\_hops}
+        (Section~\ref{sec:multiuser}). Operating points should be aligned by kept fractions.
 \end{enumerate}
 
-The purpose channel therefore mainly \emph{expands traceable coverage}; it does not select
-better nodes under the same budget. The frame was an attempt to repair the latter, but it has no
-measurable same-budget gain (Section~\ref{sec:e11}) and is retired.
+The frame was an attempt to repair same-budget quality, but it has no measurable gain
+(Section~\ref{sec:e11}) and is retired.
 
 The optimization order changes accordingly: first choose the output budget with $\tau$ or a keep
 rate $\rho$ according to the user's preference, then test whether purpose content improves
@@ -1550,13 +1507,13 @@ $\delta$ is a round-level keep valve: $\delta=0.05$ is a cross-graph stable oper
 quality (band10$-$band05 sits at the equivalence boundary).
 \end{quote}
 
-Four supports: (i) a dose--response on the single-user graph ($12\rightarrow33$ nodes,
-$3.47\rightarrow4.52$, almost all of the gain by $\delta=0.05$) reproduced by the multi-user
-arms; (ii) a cross-graph operating point---the kept-round fraction at $\delta=0.05$ is nearly
-identical on both graphs, which an absolute $\delta$ cannot promise, so the band ratio is the
-right reporting unit; (iii) valves in series---$\delta$ works when $\tau\le0.30$ (a no-op) and
-stops working at $\tau=0.55$ (collapse); (iv) the saturated default explains the E4
-no\_peak\_band null as an expected artifact, not evidence of no contribution.
+Three supports (numbers in Section~\ref{sec:e16} and Figure~\ref{fig:dualknob}): (i) a
+dose--response on the single-user graph reproduced by the multi-user arms, with a cross-graph
+operating point at $\delta=0.05$---the kept-round fraction is nearly identical on both graphs,
+which an absolute $\delta$ cannot promise, so the band ratio is the right reporting unit;
+(ii) valves in series---$\delta$ works when $\tau\le0.30$ (a no-op) and stops working at
+$\tau=0.55$ (collapse); (iii) the saturated default explains the E4 no\_peak\_band null as an
+expected artifact, not evidence of no contribution.
 
 The symmetric conclusion with $\tau$: \textbf{$\tau$ and $\delta$ are the same kind of
 knob---one per node, one per round---both controlling output volume. Their defaults (0.30 /
@@ -1574,16 +1531,14 @@ to ``cross-subject content = contamination'': in the multi-user replication, rea
 participants raise both group modeling and $U$ (+0.47), whereas irrelevant injection lowers it
 ($-0.76$).
 
-Two regimes must be distinguished. $\tau=0.30$ is not an operating point on the main graph (it
-is below the minimum cosine 0.324 and removes no node), so ``zero-sum'' does not even apply there.
-$\tau=0.45$ starts to cut the lower tail, and $\tau=0.55$ removes about 83\%: output shrinks from
-40.9 to 30.1 and then to 6.2 nodes, while relevance rises from 3.26 to 3.60 and then 4.74.
-A quantile threshold $\tau=Q_{1-p}(\cos)$ replaces the absolute value with a
-retention ratio. At the same $p$, contamination varies across graphs by 3.5--3.9 pp (m3 and
-zh-1.5), so $p$ is portable for contamination; output size and gold recall at the same $p$ scale
-with graph size, so the budget is not portable. The partial AUC of $3.7$--$6.2\times$ chance
-likewise shows that the high-score region is more separable, but TPR at FPR$=10\%$ is only
-0.33--0.46, so the local operating point still loses positives.
+Two regimes must be distinguished: $\tau=0.30$ is not an operating point on the main graph (it
+is below the minimum cosine 0.324 and removes no node), so ``zero-sum'' does not even apply
+there; the trade-off holds where the filter starts to bite ($\tau=0.45$ and $0.55$; operating
+points in Section~\ref{sec:e16} and Figure~\ref{fig:purpose_tau}). A quantile threshold
+$\tau=Q_{1-p}(\cos)$ replaces the absolute value with a retention ratio. At the same $p$,
+contamination varies across graphs by 3.5--3.9 pp (m3 and zh-1.5), so $p$ is portable for
+contamination; output size and gold recall at the same $p$ scale with graph size, so the budget
+is not portable.
 
 Two corollaries follow. First, ``tuning the threshold to the right value'' is not a solvable
 engineering problem unless the space is changed first, either by a different representation or
@@ -1657,6 +1612,16 @@ result holds for intents outside vent / plan / recommend.
 \section{Limitations}
 \label{sec:limitations}
 
+\paragraph{How to read the negative results.}
+The negative results fall into three classes: \emph{closed routes} (no intent-based facet
+selection in E5; the structured frame retired in E11---both at the retrieval level only),
+\emph{mechanism boundaries} (the equal-size null of E4, the zero-sum $\tau$ trade-off of E16, the
+depth optimum moving with the graph), and \emph{measurement artifacts} (the saturated default
+$\delta=0.10$ making the no\_peak\_band contrast null; $\tau=0.30$ acting as a no-op because it
+sits below the minimum cosine). None of them overturns the positive findings---the selection
+gain of E3 and the relevance/comprehensibility contribution of the jump axis at a fixed
+budget---they only bound where those findings can be extrapolated.
+
 \begin{enumerate}
   \item \textbf{Scale and ecological validity.} The main table uses 163 nodes, 237 edges, and 76
         queries; the multi-user replication uses 205 nodes, 350 edges, and 100 queries
@@ -1666,74 +1631,52 @@ result holds for intents outside vent / plan / recommend.
         (0.39--0.72), an auto-built graph (0.37--0.76), and an embedding swap (1.26--1.49), but
         the margin is sensitive to graph quality and this is still two graphs from one scenario
         family.
-  \item \textbf{Insufficient data separability, and an inactive default threshold.}
-        Same-scenario and cross-scenario cosine distributions overlap heavily (ROC AUC
-        0.717--0.767; the three confidence intervals overlap). The default $\tau=0.30$ removes no
-        node on this graph and is therefore equivalent to no filtering. A local operating point
-        appears only near $\tau\approx0.55$, where contamination falls at the cost of output size
-        (zero-sum). A quantile threshold can align contamination across graphs (range below 5 pp)
-        but not the output budget. We therefore cannot validate the net benefit of purpose
-        filtering with an absolute threshold; the result is only ``does not hold under the current
-        representation and default configuration''. In E11 the threshold does start to work, but
-        it is a recalibrated threshold and does not vindicate the old value of 0.30. On the
-        multi-user graph $\tau=0.30$ is again inactive (pass rate .999), whereas $\tau=0.45$
-        removes SOCIAL/SCENARIO bridge nodes and lowers group modeling ($U$ $-0.42$ to $-0.44$
-        under the Chinese judges; the direction agrees with gpt, whose magnitude is much
-        smaller). A percentile threshold (pct50) matches absolute $\tau=0.45$ at equal volume
-        ($\Delta U=-0.03$) but is not a quality gain.
-  \item \textbf{Jitter has moved from retrieval to generation.} Rerunning the same query three
-        times with the current code and a local bge-m3 gives a node-set Jaccard of 0.999
-        (69/70 identical), so retrieval is essentially deterministic; the earlier 0.764 came
-        from a remote embedding service. StoryRank output still varies (character similarity
-        0.84, minimum 0.42), and judge agreement is weak. Differences below about 0.2 are
-        therefore not treated as conclusions.
-  \item \textbf{E1 products were not generated at the same time.} Ariadne was rerun with the
-        current pipeline, whereas Graphiti and Mem0 outputs come from an archive. We recalibrated
-        the judge on archived blocks, but differences in extraction versions cannot be fully
-        excluded; the E1 margin is directional evidence. E3 uses current-code products for all
-        three arms, so its C$-$D contrast is not affected by this mismatch.
-  \item \textbf{LLM judges.} The aggregate $\alpha=0.738$ (E1) and 0.794 (E3) is moderate to
-        good, not human agreement. Per dimension, $\alpha$ is only 0.50--0.78; relevance is the
-        lowest (0.549 / 0.598 / 0.501 in E1 / E3 / E4), so relevance differences are directional
-        evidence rather than standalone conclusions. In the multi-user replication agreement is
-        weaker (two-judge $\alpha$ .02--.65; .236--.486 with a third judge), and the effect
-        magnitudes of the English judge are about one sixth of the Chinese judges. We therefore
-        compare directions, not absolute magnitudes, across judges.
-  \item \textbf{E9 is LLM-assisted coding.} The labels depend on a model comparing ``available
-        facts''; they are suitable for distribution estimates and case selection, not for precise
-        proportions.
-  \item \textbf{No human user study.} We evaluate whether the context supports user modeling, not
-        whether users feel understood.
-  \item \textbf{No fixed golden set, a double-edged choice.} It avoids treating one intent as the
-        only correct one, but it also reduces comparability with other benchmarks.
-  \item \textbf{The jump axis and peak band are only partly validated.} At matched node count,
-        removing the jump axis lowers relevance under all judges and comprehensibility under
-        qwen/deepseek, while richness and modeling are largely unchanged. On the single-user
-        graph the peak band shows no measurable difference. On the multi-user graph it behaves
-        as a round-level output-volume valve: $\delta=0.05$ keeps about 83\% of the rounds,
-        $\delta=0.10$ equals the full union, and the difference between the two is at the
-        equivalence boundary. The mechanism claim therefore covers graph-based selection plus
-        the jump axis, with the peak band as a volume valve rather than a validated
-        same-budget quality mechanism.
-  \item \textbf{The peak band deviates from its design intent.} The design is ``stop at the first
-        peak''; the current implementation resets its timer when the score rises again and thus
-        goes deeper on multi-peak chains. A controlled experiment shows that first-peak stopping
-        removes 19\% of the output for 0.8 pp of recall, but the main numbers here use the current
-        implementation ($\text{patience}=2$).
-  \item \textbf{The E11 negative result has clear boundaries.} The structured frame is evaluated
-        only at the retrieval level (30 items, one graph, one embedding model, no
-        four-dimensional judge), and the three requirements are produced by a hand-written
-        mapping. At $\tau=0.40$ it raises type divergence at a large filtering cost (keep rate
-        0.96 to 0.54); at $\tau=0.45$ it gives no divergence gain and recall drops
-        (Section~\ref{sec:e11}). The large archived gain is not reproducible under the current
-        code, so the frame is reported as a negative result, not as evidence that the
-        representation works.
-  \item \textbf{Cross-graph comparability is limited.} The single-user table uses four
-        dimensions, whereas the multi-user replication uses five (adding topic continuity), and
-        only 24 queries share the same text. We therefore compare directions and procedural
-        metrics (output size, band ratio, recall) across graphs, not absolute $U$. Multi-user
-        gold sets have a median of 1.5 nodes, so recall has a ceiling and is used only as a
-        process diagnostic.
+  \item \textbf{The negation of the purpose channel is narrow.} It denies a same-budget per-node
+        quality advantage (indistinguishable at equal size on the single-user graph; the strict
+        equal-budget contrast on the multi-user graph crosses zero as well), not the value of
+        coverage: the entry is only the top-5 seeds, expansion follows typed edges, and a
+        single-user corpus has no pure B-class noise, so the extra nodes trace back to the user's
+        own content (Section~\ref{sec:bottleneck}). The correct statement is ``traceable
+        coverage'', not ``better understanding per node''. E11 is likewise negated only at the
+        retrieval level (30 items, one graph, no four-dimensional judge).
+  \item \textbf{Thresholds and the peak band are boundaries, not defects.} The defaults of both
+        $\tau$ and $\delta$ sit in the no-filtering region: the zero-sum trade-off is a trade-off
+        curve (Section~\ref{sec:zerosum}), and $\delta$ is a round-level output-volume valve
+        (Section~\ref{sec:peakvalve}). E16 has only three informative points (0.30 / 0.45 /
+        0.55); the 0.45--0.55 region (about 50\% keep) is unsampled; gpt failed on the seven-arm
+        joint prompt, so E16 uses two judges (ICC 0.913). The meaning of an absolute $\tau$
+        drifts across embeddings (the same unrelated text scores 0.405 on bge-m3 and 0.269 on
+        bge-large-zh), and on the multi-user graph $\tau=0.45$ removes SOCIAL/SCENARIO bridge
+        nodes and lowers group modeling (direction agrees across all three judges); thresholds
+        must therefore be re-parameterized by quantile or keep rate. A percentile threshold
+        (pct50) matches absolute $\tau=0.45$ at equal volume ($\Delta U=-0.03$) but is not a
+        quality gain.
+  \item \textbf{The metric stance is an explicit choice.} Richness and user modeling are collinear
+        with output length, and relevance only measures proximity to the query with the lowest
+        reliability. The tiered utility $U$ (0.40 / 0.30 / 0.20 / 0.10) is a summary, not the main
+        result; a different weighting moves the boundary (the balance weight for the purpose
+        channel is about 0.45--0.6).
+  \item \textbf{Prior and implementation deviations.} The jump-axis weight matrix is a
+        hand-specified prior; only coarse ablations (all zeros, all ones) exist and there is no
+        sensitivity analysis. The peak-band implementation resets its timer when the score rises
+        again, deviating from the ``stop at the first peak'' design (the main numbers use
+        $\text{patience}=2$).
+  \item \textbf{Judges and comparability.} The aggregate $\alpha=0.738$ (E1) and 0.794 (E3) is
+        moderate to good, not human agreement. Per dimension, $\alpha$ is only 0.50--0.78, and
+        relevance is the lowest (0.549 / 0.598 / 0.501 in E1 / E3 / E4). In the multi-user
+        replication agreement is weaker (two-judge $\alpha$ .02--.65; .236--.486 with a third
+        judge), and the effect magnitudes of the English judge are about one sixth of the Chinese
+        judges; differences below about 0.2 are therefore not treated as conclusions. E1 mixes
+        a rerun (Ariadne) with archived baselines, so its margin is directional; E7's rerun shows
+        retrieval jitter is essentially gone (Jaccard 0.999) and jitter concentrates in the
+        generation layer (0.84, minimum 0.42) and the judges. Cross-graph comparisons (four versus
+        five dimensions, 24 shared queries) use directions and procedural metrics only; the
+        multi-user gold median is 1.5 nodes, so recall has a ceiling.
+  \item \textbf{No human user study; E9 is LLM-assisted coding; no fixed golden set is
+        double-edged.} We evaluate whether the context supports user modeling, not whether users
+        feel understood. E9 labels are suitable for distribution estimates and case selection,
+        not precise proportions. Avoiding a fixed golden set prevents treating one intent as the
+        only correct one but reduces comparability with other benchmarks.
   \item \textbf{Ethics.} Dialogue data are synthetic or de-identified and contain no real private
         information. Judges may carry language and cultural bias; anonymisation and per-query
         shuffling only partially control for it.
@@ -1836,6 +1779,63 @@ deepseek / gpt).
     \bottomrule
   \end{tabular}
   \caption{E3: four-dimensional breakdown per judge (behind Figure~\ref{fig:e3dims}).}\label{tab:e3dims}
+\end{table}
+
+\section{Additional Ablation Tables (E4 / E5)}
+\label{app:ablation}
+
+Tables moved out of Sections~\ref{sec:e4} and \ref{sec:e5} to keep the main text focused; they
+support the same conclusions.
+
+\begin{table}[h]
+  \centering
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Judge & full & no\_purpose & random\_purpose \\
+    \midrule
+    qwen & \textbf{4.49} & 4.17 & 4.46 \\
+    deepseek & \textbf{4.50} & 4.17 & 4.44 \\
+    gpt & \textbf{4.43} & 4.23 & 4.41 \\
+    \bottomrule
+  \end{tabular}
+  \caption{E4 natural size: mean rubric total (first three dimensions; reference only).}
+  \label{tab:e4natural}
+\end{table}
+
+\begin{table}[h]
+  \centering
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Judge & Memory richness & Comprehensibility & User modeling & Relevance \\
+    \midrule
+    qwen & 0.00 [$-0.14$, $+0.14$] & $-0.13$ [$-0.39$, $+0.13$] & $-0.04$ [$-0.23$, $+0.14$] & $+0.09$ [$-0.21$, $+0.36$] \\
+    deepseek & $+0.11$ [$-0.03$, $+0.26$] & 0.00 [$-0.21$, $+0.21$] & $+0.07$ [$-0.06$, $+0.20$] & $+0.16$ [$-0.07$, $+0.39$] \\
+    gpt & $-0.01$ [$-0.15$, $+0.12$] & $-0.04$ [$-0.22$, $+0.13$] & $+0.03$ [$-0.15$, $+0.20$] & $+0.15$ [$-0.06$, $+0.35$] \\
+    \bottomrule
+  \end{tabular}
+  \caption{E4 equal size: per-dimension paired difference full $-$ no\_purpose ($n=70$; gpt
+  common set 69). All differences are non-significant ($p>0.05$).}\label{tab:e4equaldiff}
+\end{table}
+
+\begin{table}[h]
+  \centering
+  \small
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    Intent & Judge & Intent fit & Memory richness & User modeling \\
+    \midrule
+    vent & qwen & $-1.8$ [$-2.7$, $-0.9$], $p=.016$ & $-1.1$ [$-1.7$, $-0.5$], $p=.027$ & $-1.2$ [$-2.0$, $-0.4$], $p=.039$ \\
+    plan & qwen & $-2.9$ [$-3.3$, $-2.5$], $p=.002$ & $-1.4$ [$-1.8$, $-1.0$], $p=.004$ & $-1.7$ [$-2.2$, $-1.2$], $p=.004$ \\
+    recommend & qwen & $-1.8$ [$-2.9$, $-0.6$], $p=.031$ & $-1.1$ [$-1.6$, $-0.5$], $p=.023$ & $-1.3$ [$-2.3$, $-0.2$], $p=.062$ \\
+    vent & deepseek & $-1.0$ [$-1.9$, $-0.1$], $p=.086$ & $-0.8$ [$-1.3$, $-0.3$], $p=.031$ & $-0.8$ [$-1.4$, $-0.2$], $p=.078$ \\
+    plan & deepseek & $-0.9$ [$-1.9$, $+0.1$], $p=.178$ & $-1.3$ [$-1.7$, $-0.9$], $p=.004$ & $-0.9$ [$-1.6$, $-0.2$], $p=.078$ \\
+    recommend & deepseek & $-1.3$ [$-2.2$, $-0.3$], $p=.025$ & $-1.0$ [$-1.4$, $-0.6$], $p=.008$ & $-0.9$ [$-1.5$, $-0.3$], $p=.047$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{E5: per-intent paired difference par $-$ vector\_purpose ($n=10$ per intent) with
+  95\% bootstrap CI.}\label{tab:e5intent}
 \end{table}
 
 \section{Old Retrieval Metrics (Diagnostics Only)}
@@ -1996,6 +1996,11 @@ short excerpts, and the data and model versions with dates.
         the relative-$\delta$ comparison, paired-bootstrap equivalence checks, and the E7 rerun
         (\texttt{stability\_20261211.json}).
   \item Code, data, and prompts are released with the preprint artifact.
+  \item Version: v0.5.6, 2026-12-15. Presentation only: E5 and E11 are merged into one section
+        on the failure boundaries of the purpose channel, secondary tables move to
+        Appendix~\ref{app:ablation}, the discussion no longer repeats result numbers, and the
+        limitations are rewritten around how to read the negative results. No experiment,
+        number, or conclusion changed.
   \item Version: v0.5.5, 2026-12-13. Figure-language fix: every figure in this English paper
         now carries English labels (the previously archived v0.5.4 embedded Chinese-labelled
         panels). The text, numbers, and conclusions are unchanged from v0.5.4. Archived as

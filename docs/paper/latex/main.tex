@@ -664,7 +664,9 @@ systems are \textbf{Ariadne} (PAR plus story assembly, the full pipeline of this
 \textbf{Graphiti} (Zep's open retrieval core, self-hosted with Neo4j), and \textbf{Mem0} (with a
 Chinese patch). Embeddings are \texttt{BAAI/bge-m3}; judges are
 \texttt{qwen3.8-flash}, \texttt{deepseek-v4-flash}, and \texttt{gpt-5.6-luna} at temperature 0,
-with per-query anonymised shuffling.
+with per-query anonymised shuffling. The internal LLM (purpose extraction, story restoration, and
+graph-maintenance calls) is \texttt{deepseek-v4-flash}, which is also one of the three judges;
+this self-preference exposure is disclosed in Section~\ref{sec:limitations}.
 
 Ariadne is the full implementation and includes story assembly. Section~\ref{sec:e1} therefore
 evaluates the complete context-building pipeline, not PAR in isolation; the causal evidence for
@@ -1708,7 +1710,10 @@ budget---they only bound where those findings can be extrapolated.
         retrieval jitter is essentially gone (Jaccard 0.999) and jitter concentrates in the
         generation layer (0.84, minimum 0.42) and the judges. Cross-graph comparisons (four versus
         five dimensions, 24 shared queries) use directions and procedural metrics only; the
-        multi-user gold median is 1.5 nodes, so recall has a ceiling.
+        multi-user gold median is 1.5 nodes, so recall has a ceiling. The internal LLM (purpose
+        extraction and story restoration) is \texttt{deepseek-v4-flash}, which is also one of the
+        three judges, so a self-preference path exists; its E3 narrative increment is in fact the
+        smallest of the three, but this does not substitute for independent verification.
   \item \textbf{No human user study; E9 is LLM-assisted coding; no fixed golden set is
         double-edged.} We evaluate whether the context supports user modeling, not whether users
         feel understood. E9 labels are suitable for distribution estimates and case selection,
@@ -2026,6 +2031,8 @@ short excerpts, and the data and model versions with dates.
         from the main table because of system-name confusion and gateway timeouts; its outputs
         are kept for reference only. In the multi-user replication gpt-5.6-luna is run with
         \texttt{reasoning\_effort=low} and used only to check directions, not magnitudes.
+        The internal LLM (purpose extraction and story restoration) is deepseek-v4-flash, which
+        is also one of the three judges.
   \item Scoring: temperature 0, structured output, side-by-side presentation, per-query
         anonymised shuffling; stability is measured separately by E7 (three reruns).
   \item Multi-user revision (2026-12-12): adds the five-dimension replication, the percentile

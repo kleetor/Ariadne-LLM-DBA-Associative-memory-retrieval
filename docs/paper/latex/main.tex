@@ -665,8 +665,10 @@ systems are \textbf{Ariadne} (PAR plus story assembly, the full pipeline of this
 Chinese patch). Embeddings are \texttt{BAAI/bge-m3}; judges are
 \texttt{qwen3.8-flash}, \texttt{deepseek-v4-flash}, and \texttt{gpt-5.6-luna} at temperature 0,
 with per-query anonymised shuffling. The internal LLM (purpose extraction, story restoration, and
-graph-maintenance calls) is \texttt{deepseek-v4-flash}, which is also one of the three judges;
-this self-preference exposure is disclosed in Section~\ref{sec:limitations}.
+graph-maintenance calls) is \texttt{deepseek-v4-flash}, which is also one of the three judges.
+Because system and model names are never shown to the judge (conditions are anonymised and
+shuffled per query), model identity has no direct channel; a residual stylistic familiarity
+cannot be excluded and is noted in Section~\ref{sec:limitations}.
 
 Ariadne is the full implementation and includes story assembly. Section~\ref{sec:e1} therefore
 evaluates the complete context-building pipeline, not PAR in isolation; the causal evidence for
@@ -1712,8 +1714,10 @@ budget---they only bound where those findings can be extrapolated.
         five dimensions, 24 shared queries) use directions and procedural metrics only; the
         multi-user gold median is 1.5 nodes, so recall has a ceiling. The internal LLM (purpose
         extraction and story restoration) is \texttt{deepseek-v4-flash}, which is also one of the
-        three judges, so a self-preference path exists; its E3 narrative increment is in fact the
-        smallest of the three, but this does not substitute for independent verification.
+        three judges. Model and system names are not exposed to the judge (anonymised conditions,
+        shuffled per query), so model identity has no direct entry point; residual stylistic
+        familiarity cannot be ruled out, and this judge's E3 narrative increment is the smallest
+        of the three---neither substitutes for independent verification.
   \item \textbf{No human user study; E9 is LLM-assisted coding; no fixed golden set is
         double-edged.} We evaluate whether the context supports user modeling, not whether users
         feel understood. E9 labels are suitable for distribution estimates and case selection,

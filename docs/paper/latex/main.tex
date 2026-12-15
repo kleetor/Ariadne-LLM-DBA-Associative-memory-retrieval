@@ -124,8 +124,8 @@ helps understand the user, so it can move against the other three.
 
 On a 163-node emotional-companion memory graph with 76 queries, the full system leads on all
 four dimensions---richness 4.70--4.73, comprehensibility 4.11--4.27, user modeling 4.49--4.70,
-and relevance 3.26--3.80---while Graphiti and Mem0 are lower on all four and the three judges
-agree on the ordering. In an isolated setting that fixes the graph and the assembler and changes
+and relevance 3.26--3.80---while Graphiti and Mem0 are lower on all four; all three judges rank
+Ariadne first. In an isolated setting that fixes the graph and the assembler and changes
 only the memory-selection mechanism, the full PAR+story configuration improves over vector
 top-$k$ at matched output size by 1.42--1.73 on 70 non-abstention queries (the selection-only
 variant by 1.05--1.24), with a rank-biserial correlation near 1.00. The mechanism ablation
@@ -321,6 +321,7 @@ reliability controls in Section~5. The optimization target of PAR is not to make
 list, but to make $J(R,q)$ higher.
 
 \section{Method: PAR}
+\label{sec:method}
 
 \subsection{Graph and Types}
 \label{sec:graph}
@@ -683,8 +684,14 @@ presentation (Table~\ref{tab:e1means}). Brackets are bootstrap 95\% confidence i
 
 Table~\ref{tab:e1tests} reports paired tests. All three judges rank Ariadne first; the advantage
 is positive for both baselines under every judge, with $p\le10^{-10}$ and a win rate of
-83--96\%. The relative order of Graphiti and Mem0 remains judge-dependent, but neither affects
-the conclusion about Ariadne.
+83--96\%. We do not draw conclusions about the relative order between Graphiti and Mem0; it does
+not affect the conclusion about Ariadne.
+
+Per-dimension paired tests ($n=70$): Ariadne $-$ Graphiti is significant on all four dimensions
+under all three judges, the smallest being gpt relevance $+0.26$ [0.04, 0.49]; Ariadne $-$ Mem0
+is likewise significant on all four, the smallest being qwen relevance $+0.59$ [0.20, 0.97].
+Relevance has the lowest reliability (Section~\ref{sec:e2}), so its advantage is directional
+evidence and is not emphasised on its own.
 
 \begin{table}[t]
   \centering
@@ -1608,6 +1615,22 @@ would need to consume the existing time field, and the schema a structured subje
 Acceptance: at least 80\% of free-form purposes yield a non-empty frame (currently 1 in 5), the
 equal-size protocol gives a positive $\Delta U$ whose confidence interval excludes zero, and the
 result holds for intents outside vent / plan / recommend.
+
+\paragraph{(iv) Formalising the extraction constraint and traceability.}
+This paper treats the graph as an input (Section~\ref{sec:method}): the main experiments use a
+hand-built graph and the auto-built graph is only summarised (Appendix~\ref{app:dba}). Both
+follow the same typed edge-connection rules, so ``every output node traces back to a top-5 seed,
+and a single-user corpus contains no pure B-class node'' is a property of the joint
+extraction--retrieval pipeline by construction (Section~\ref{sec:bottleneck}), not a
+noise-filtering ability of the retriever. It is also why the property holds almost by definition
+on a single-user graph: once the graph contains off-goal content that is nevertheless connected
+(injected items lower $U$ by 0.90; Section~\ref{sec:multiuser}), quality drops---traceability is
+not relevance. The extraction strategy and its edge-connection rules are not developed here; a
+useful next step is to state the rules explicitly, report the seed-coverage and path-length
+distribution of output nodes, and add a reverse test that injects off-goal nodes connected to
+seeds. Acceptance: on the auto-built graph the seed coverage of output nodes is within 5\% of
+the hand-built graph, and injected off-goal nodes do not enter the output unconditionally as the
+expansion grows.
 
 \section{Limitations}
 \label{sec:limitations}

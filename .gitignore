@@ -131,10 +131,13 @@ engine*
 # 本地历史快照（旧仓库拷贝、旧 Plan、打包物与 __pycache__，不入库）
 /.repro/
 
-# 论文源码随预印本 artifact 开源；本地打包物、历史 PDF 与中文草稿不入库。
+# 论文：中文稿、中文简版与各版 PDF 入库便于公开引用；本地打包物不入库。
 /docs/paper/*
 !/docs/paper/latex/
 !/docs/paper/figs/
+!/docs/paper/PAR-paper-zh.md
+!/docs/paper/PAR-中文简版.md
+!/docs/paper/PAR-*.pdf
 /docs/paper/PAR-overleaf.zip
 # LaTeX 构建中间物与导出 PDF（源码与图已入库，可随时重编译）
 /docs/paper/latex/*.aux

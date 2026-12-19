@@ -9,8 +9,8 @@ authors:
     given-names: "Siyu"
     alias: "kleetor"
     website: "https://github.com/kleetor"
-version: 0.1.2
-date-released: 2026-10-20
+version: 0.1.8
+date-released: 2026-11-24
 url: "https://github.com/kleetor/Ariadne-LLM-DBA-Associative-memory-retrieval"
 repository-code: "https://github.com/kleetor/Ariadne-LLM-DBA-Associative-memory-retrieval"
 license: AGPL-3.0-only

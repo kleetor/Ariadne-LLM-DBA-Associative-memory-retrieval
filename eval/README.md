@@ -1,18 +1,25 @@
 # 评测复现说明
 
 本目录是论文 **Purpose-Driven Associative Retrieval: Building a User-Modeling Context from a
-Memory Graph**（v0.5.3，2026-12-03）的评测代码与归档产物。论文把评测对象定义为“系统喂给下游
+Memory Graph**（v0.5.6，2026-12-15）的评测代码与归档产物。论文把评测对象定义为“系统喂给下游
 模型的结构化记忆上下文块”，主指标是三个 LLM judge 的同题并排四维 1–5 分，检索侧指标只作机制诊断。
 
-> 当前稿：v0.5.3（2026-12-03），已归档。
-> 预印本 v0.5.3 DOI [10.5281/zenodo.24783967](https://doi.org/10.5281/zenodo.24783967)
+> 当前稿：v0.5.6（2026-12-15），已归档。
+> 预印本 v0.5.6 DOI [10.5281/zenodo.25227976](https://doi.org/10.5281/zenodo.25227976)
 > （concept DOI [10.5281/zenodo.24372784](https://doi.org/10.5281/zenodo.24372784)）；
-> 本仓库 v0.5.3 快照 DOI [10.5281/zenodo.24783980](https://doi.org/10.5281/zenodo.24783980)
+> 本仓库 v0.5.6 代码/数据 DOI [10.5281/zenodo.25228048](https://doi.org/10.5281/zenodo.25228048)
 > （concept DOI [10.5281/zenodo.24372786](https://doi.org/10.5281/zenodo.24372786)）。
-> 历史版本：v0.5.2 预印本 [10.5281/zenodo.24781087](https://doi.org/10.5281/zenodo.24781087)、
+> 历史版本：v0.5.5 预印本 [10.5281/zenodo.25145607](https://doi.org/10.5281/zenodo.25145607)、
+> 仓库 [10.5281/zenodo.25145615](https://doi.org/10.5281/zenodo.25145615)；
+> v0.5.4 预印本 [10.5281/zenodo.25127607](https://doi.org/10.5281/zenodo.25127607)、
+> 仓库 [10.5281/zenodo.25127631](https://doi.org/10.5281/zenodo.25127631)；
+> v0.5.3 预印本 [10.5281/zenodo.24783967](https://doi.org/10.5281/zenodo.24783967)、
+> 仓库 [10.5281/zenodo.24783980](https://doi.org/10.5281/zenodo.24783980)；
+> v0.5.2 预印本 [10.5281/zenodo.24781087](https://doi.org/10.5281/zenodo.24781087)、
 > 仓库 [10.5281/zenodo.24781174](https://doi.org/10.5281/zenodo.24781174)；
 > v0.5.1 预印本 [10.5281/zenodo.24373015](https://doi.org/10.5281/zenodo.24373015)、
 > 仓库 [10.5281/zenodo.24373025](https://doi.org/10.5281/zenodo.24373025)。
+> 中文稿：[PAR-paper-zh.md](../docs/paper/PAR-paper-zh.md)；中文简版：[PAR-中文简版.md](../docs/paper/PAR-中文简版.md)。
 
 ## 1. 环境
 
@@ -67,8 +74,8 @@ python -m eval.dim_report   # -> eval/outputs/dim_report.json
 | 实验 | 命令 | 归档产物 |
 |---|---|---|
 | E1 系统级（Ariadne / Mem0 / Graphiti） | `python -m eval.build_e1_context`（当前链路重建 Ariadne 块，Mem0/Graphiti 沿用归档）→ `judge_comprehensive.py` | `outputs/e1/context_e1_current_v2.json` |
-| E2 judge 可靠性 | `python -m eval.cross_model_consistency`；或 `stats_report.py` 直接汇总多 judge | `outputs/e1/stats_e1.json`、`outputs/e3/stats_e3.json` |
-| E3 同图隔离（PAR+story / PAR+raw / 向量） | `python -m eval.e3_par_vs_vector`（默认三臂、`--anon-order shuffle`） | `outputs/e3/context_e3_bandfix.json`（主表批次）、`judge_e3_bandfix_*.json`、`stats_e3.json` |
+| E2 judge 可靠性 | `python -m eval.cross_model_consistency`；或 `stats_report.py` 直接汇总多 judge | `outputs/e1/stats_e1.json`、`outputs/e3/stats_e3_v2.json` |
+| E3 同图隔离（PAR+story / PAR+raw / 向量） | `python -m eval.e3_par_vs_vector`（默认三臂、`--anon-order shuffle`） | `outputs/e3/context_e3_current_20261201.json`（主表批次）、`judge_e3_v2_*.json`、`stats_e3_v2.json` |
 | E4 机制消融 | `python -m eval.e4_ablation`（purpose / structure 两批，`full` 为共用锚点） | `outputs/e4/` |
 | E5 意图条件 | `python -m eval.e5_intent`；判分 `python -m eval.judge_e5_intent`；阈值扫描 `python -m eval.e5_tau_sweep` | `outputs/e5/` |
 | E7 输出稳定性 | `python -m eval.e7_stability --reps 3` | `outputs/e7/` |
@@ -99,8 +106,9 @@ E6-lite（人类问卷试评）已搁置：`e6_lite_build.py` 与 `e6_lite_analy
 
 - **默认目的过滤阈值 0.30 在主图上不删任何候选**（0/163），等价于未开启；有效工作点在
   0.45–0.55，且以输出规模换精度。E4/E5 的负面结果来自目的种子与加权，不来自过滤。
-- **E3 主表批次是 `bandfix`**，必须与同批基线比较；不要与更早存档批次的绝对值混比
-  （同批 C−D = 1.633，存档批次为 1.296，差异来自代码版本）。
+- **E3 主表批次是 `_v2`**（`context_e3_current_20261201.json` → `judge_e3_v2_*.json` →
+  `stats_e3_v2.json`），C−D = 1.045 / 1.086 / 1.239（qwen / deepseek / gpt）。更早的
+  `bandfix` 批次（C−D = 1.633）与存档批次（1.296）仅作历史参考，不要与主表绝对值混比。
 - **E12a 的所有比较都用同批原图基线**，不与存档数字混比。
 - **E12b 自动图的绝对分不能与人工图跨图比较**，只用于确认机制排序方向不变。
 - **E13 分位阈值只对齐跨主体混入率，不对齐输出预算**；pAUC 的局部可分性是零和的。

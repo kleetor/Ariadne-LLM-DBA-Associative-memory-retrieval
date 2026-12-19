@@ -136,6 +136,21 @@ error semantics completed; session revocation capability.
 
 ---
 
+## 2026-12
+
+### 12-03 ~ 12-15 · PAR paper v0.5.3 → v0.5.6
+
+| Date | Topic |
+| --- | --- |
+| 12-03 | Paper v0.5.3: per-dimension paired CIs and reliability, explicit equal-node E3 comparison, equal-size E4 control, three-regime E16 |
+| 12-12 | Paper v0.5.4: multi-user group-chat review, peak-band δ sweep and τ×δ grid, purpose channel reframed as "traceable coverage", core tables turned into figures |
+| 12-13 | Paper v0.5.5: English LaTeX figures switched to English-label versions; numbers and conclusions unchanged |
+| 12-15 | Paper v0.5.6: E5/E11 merged into 6.6 "failure boundary of the purpose channel", limitations rewritten; preprint and code/data DOIs archived |
+
+**Outcome**: the paper iterated to v0.5.6 and was archived; the Chinese manuscript and historical PDFs (v0.5–v0.5.6) are tracked in the repository.
+
+---
+
 ## Notes
 
 - Dates are taken from the file markers and records of each stage's report; a single date may cover multiple

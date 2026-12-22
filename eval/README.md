@@ -87,6 +87,8 @@ python -m eval.dim_report   # -> eval/outputs/dim_report.json
 | E13 pAUC / 分位阈值 | `python -m eval.e13_quantile`（加 `--cache-suffix zh15` 换向量） | `outputs/e13/quantile*.json` |
 | E14 AUC 置信区间 | `python -m eval.e14_auc_ci`（pair bootstrap + node bootstrap） | `outputs/e14/auc_ci*.json` |
 | E15c 换 embedding | `EMBEDDING_MODEL=BAAI/bge-large-zh-v1.5 python -m eval.e3_par_vs_vector --vector-cache-key comprehensive_zh15 --out eval/outputs/e15c/context_e3_zh15_v2.json` → judge → stats | `outputs/e15c/stats_e3_zh15_v2.json` |
+| E16 阈值细网格 / 分位点 mc=1（无 judge 阶段） | `python -m eval.e16_fine_grid`（zh15：`EMBEDDING_MODEL=BAAI/bge-large-zh-v1.5` + `--vector-cache-key comprehensive_zh15`）→ `eval.e16_cross_embedding` → `eval.e16_filtered_analysis` → `eval.e16_percentile_sweep` → `python -m eval.plot_e16_fine` | `outputs/e16_fine/`（gitignored；脚本可重建；汇总见 `e16_fine_summary.json`） |
+| E16 分位点 mc=1 judge 与复核 | `python -m eval.e16_mc1_context` → `judge_comprehensive --relevance` → `stats_report`；等规模 `eval.e16_mc1_equal_size`；多用户 `eval.e16_multiuser_mc1` → `judge_multiuser`；zh15 加 `--model BAAI/bge-large-zh-v1.5 --vector-cache-key comprehensive_zh15 --cache eval/outputs/e16_fine/_query_cache_zh15.pkl --regen-base`；稳定性 `eval.e16_mc1_stability` | `outputs/e16_fine/context_e16_mc1*.json`、`judge_e16_mc1*.json`、`stats_e16_mc1*.json`、`multiuser_mc1_report.json`、`stability_e16_mc1.json` |
 | 0828 附录 D | `python -m eval.e0828_stress_rall` | `outputs/audit/0828_stress_rall.json` |
 | 论文图 1–3 | `python -m eval.make_figures` | `docs/paper/figs/` |
 

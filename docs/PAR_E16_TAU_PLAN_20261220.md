@@ -1,7 +1,7 @@
 # E16 目的过滤阈值 τ 细分与分位点验证计划
 
 日期：2026-12-20
-状态：第一阶段（节点级细网格 + 被过滤节点分析 + 跨模型 A/B 对照 + Q4 分位点扫参）与 judge 阶段（mc=1 四臂，qwen/deepseek）已完成（2026-12-22）；后续为同预算/多用户/跨 embedding 复核与论文同步
+状态：全部阶段已完成（2026-12-22）：节点级细网格/跨模型/分位点扫参 + mc=1 四维 judge + 等规模 + zh15/多用户 5 维复核 + 稳定性 + 汇总/图/论文同步（v0.5.7 工作稿，未归档）
 依据：论文 v0.5.6 §6.8 / §7.4 / §7.7（三）；V5 计划 §4.8（分位点模式已实现，首轮对照）
 定位：把 E16 从“三个有效绝对阈值的单调曲线”补成“按保留率可读、可跨 embedding/图对齐、可判定拐点与同预算含义”的完整结论；不预设结果为正。
 
@@ -152,6 +152,10 @@ else:
 - `eval/e16_cross_embedding.py`：【已实现】bge-m3 vs bge-large-zh-v1.5 的余弦分布/分位点跨模型对照（证明点 A/B）；
 - `eval/e16_percentile_sweep.py`：【已实现】分位点模式 floor × min_candidates 扫参（Q4，m3/zh15）；
 - `eval/e16_mc1_context.py`：【已实现】生成 mc=1 judge 四臂上下文（base / pct25 / pct50 / pct75，逐题匿名打乱）；
+- `eval/e16_mc1_equal_size.py`：【已实现】mc=1 等规模三臂上下文（base / pct25 / pct50，按每题最小节点数对齐并重跑 StoryRank）；
+- `eval/e16_multiuser_mc1.py`：【已实现】多用户图 mc=1 四臂上下文（44 条 PICK，5 维 judge）；
+- `eval/e16_mc1_stability.py`：【已实现】mc=1 检索/生成稳定性（3 次重跑）；
+- `eval/plot_e16_fine.py`：【已实现】生成中英文 `fig_e16_fine_curve` 图；
 - `eval/e16_percentile_grid.py`：设置 `purpose_filter_percentile / floor / min_candidates` 的分位点臂生成与扫参（floor/min_candidates 细扫待做）；
 - `eval/e16_fine_report.py`：汇总 τ*(ρ)、U(ρ)、四维(ρ)、通过率、跨 embedding/跨图对照，并输出 JSON；
 - `eval/e16_threshold_spectrum.py`：逐题余弦谱、生效区间、阶梯跳变、簇/空隙与 m3/zh15 分布对照（节点级，不调用 judge）；
@@ -170,6 +174,10 @@ else:
 | `percentile_sweep.json`、`percentile_sweep.md` | 【已生成】floor × min_candidates 扫参（Q4，m3/zh15） |
 | `context_e16_mc1.json` | 【已生成】judge 四臂上下文（base / pct25 / pct50 / pct75；mc=1, floor=.30） |
 | `judge_e16_mc1_{qwen,deepseek}.json`、`stats_e16_mc1.json`、`dim_pairs_e16_mc1.json`、`mc1_dim_pairs.md` | 【已生成】四维判分、配对统计与逐维配对差 |
+| `context_e16_mc1_eqsize.json`、`judge_e16_mc1_eqsize_{qwen,deepseek}.json`、`stats_e16_mc1_eqsize.json`、`dim_pairs_e16_mc1_eqsize.json`、`mc1_eqsize_dim_pairs.md` | 【已生成】等规模三臂上下文、判分与统计 |
+| `context_e16_mc1_zh15.json`、`judge_e16_mc1_zh15_*.json`、`stats_e16_mc1_zh15.json` | 【已生成】zh15 mc=1 四臂复核 |
+| `context_e16_multiuser_mc1.json`、`judge_multiuser_mc1_*.json`、`multiuser_mc1_report.json/.md` | 【已生成】多用户图 5 维复核 |
+| `stability_e16_mc1.json`、`e16_fine_summary.json` | 【已生成】稳定性与总汇总 |
 | `context_e16_abs_fine.json` | 70 题 × 6 臂上下文块 + `label_map` |
 | `judge_e16_abs_fine_{qwen,deepseek}.json`（可选 `_gpt`） | 细网格逐题四维判分 |
 | `stats_e16_abs_fine.json` | 均值/CI、配对检验、逐维、一致性 |
@@ -428,3 +436,98 @@ else:
 2. 该形态与绝对 τ / E4 / E16 的既有结论一致：**主动节点过滤 = 用覆盖换聚焦**，不是同预算质量提升；
 3. 因此默认行为仍应保持 **τ=0.30 空操作（不启用节点过滤）**；mc=1 分位点只作为“用户显式偏好更聚焦/更可读时”的可调档，不进入默认；
 4. 仍需补：同预算/等规模三臂、多用户与 zh15 judge 复核、以及 mc=1 小候选集重跑稳定性；之后再决定论文中分位点模式的表述（建议写“可迁移的用户偏好旋钮，非默认质量增益”）。
+
+---
+
+## 11. 同预算/等规模复核（mc=1，2026-12-22）
+
+产物：`eval/outputs/e16_fine/context_e16_mc1_eqsize.json`、`judge_e16_mc1_eqsize_{qwen,deepseek}.json`、`stats_e16_mc1_eqsize.json`、`dim_pairs_e16_mc1_eqsize.json`、`mc1_eqsize_dim_pairs.md`；脚本 `eval/e16_mc1_equal_size.py`。
+
+### 11.1 设计
+
+- 三臂：`base`（默认 τ=.30、分位点关闭）、`pct25`、`pct50`（mc=1, floor=.30）；
+- 每题 `target = min(base, pct25, pct50)` 原输出节点数（均值 **14.97**）；
+- 三臂均以 `max_peak_nodes=target` 重检索，再按 path 顺序硬截到 target 并重跑 StoryRank；三臂节点数严格相等（均 14.97），无降级。
+
+### 11.2 结果
+
+**总分与 U：**
+
+| 臂 | qwen total3 / U | deepseek total3 / U |
+|---|---:|---:|
+| base | **4.262 / 4.219** | **4.177 / 4.111** |
+| pct25 | 4.156 / 4.029 | 4.042 / 3.947 |
+| pct50 | 3.927 / 3.834 | 3.938 / 3.870 |
+
+- base − pct25：qwen +0.106（95%CI [−0.032, +0.249]，p=.076）；deepseek +0.135（[+0.016, +0.254]，p=.021）；
+- base − pct50：qwen +0.335（[+0.160, +0.512]，p=9.6e−5）；deepseek +0.239（[+0.134, +0.340]，p=3.8e−5）；
+- 与自然规模相比，差距缩小约 35–50%（pct50：qwen .515→.335、deepseek .472→.239），说明长度/覆盖解释了部分差异，但 **base 在等规模下仍优于 pct（尤其 pct50）**。
+
+**四维分解（qwen / deepseek）：**
+
+| 臂 | 丰富度 | 易理解性 | 建模度 | 相关性 |
+|---|---:|---:|---:|---:|
+| base | 4.46 / 4.39 | 4.01 / 3.94 | 4.31 / 4.20 | 3.70 / 3.51 |
+| pct25 | 3.99 / 4.00 | 4.53 / 4.17 | 3.96 / 3.96 | 3.97 / 3.71 |
+| pct50 | 3.64 / 3.80 | 4.51 / 4.24 | 3.63 / 3.77 | 4.19 / 3.97 |
+
+- 等规模下方向不变：pct 提升**易理解性/相关性**，降低**丰富度/用户建模度**；
+- pct25：qwen 丰富度 +0.471、建模度 +0.357、易理解性 −0.514（相关性 −0.271，CI 跨 0）；deepseek +0.386 / +0.243 / −0.229 / −0.200（相关性 CI 跨 0）；
+- pct50：qwen +0.814 / +0.686 / −0.500 / −0.486；deepseek +0.586 / +0.429 / −0.300 / −0.457（逐维 CI 多不跨 0，详表见 `mc1_eqsize_dim_pairs.md`）。
+
+### 11.3 判定
+
+1. 等规模后差距缩小但未消失：**mc=1 分位点在同预算下没有质量增益**，过滤收益仍是“聚焦/可读性↑、覆盖/建模↓”的取舍；
+2. base（默认不启用节点过滤）在等规模与自然规模下都是总分/U 最高；
+3. 注意等规模下 judge 一致性下降（Spearman ρ=.549、ICC=.650、α=.518），短上下文更难区分，结论按方向解读；
+4. 后续剩余：多用户 5 维与 zh15 judge 复核、mc=1 稳定性重跑、产物汇总与论文同步（已于 §12 完成）。
+
+---
+
+## 12. zh15 / 多用户 judge、稳定性与收尾（2026-12-22）
+
+### 12.1 zh15 四臂四维复核（n=70，mc=1）
+
+产物：`context_e16_mc1_zh15.json`、`judge_e16_mc1_zh15_{qwen,deepseek}.json`、`stats_e16_mc1_zh15.json`。
+
+| 臂 | qwen total3 / U | deepseek total3 / U |
+|---|---:|---:|
+| base（默认 τ=.30，zh15 上已非空操作） | **4.301 / 4.221** | **4.277 / 4.171** |
+| pct25 | 4.261 / 4.143 | 4.204 / 4.119 |
+| pct50 | 3.894 / 3.783 | 3.952 / 3.849 |
+| pct75 | 3.324 / 3.211 | 3.452 / 3.316 |
+
+- base−pct25：qwen +0.040（p=.17，CI 跨 0）、ds +0.072（p=.115，CI 跨 0）；pct50/75 显著低于 base（p<1e-4）。
+- 四维方向与 m3 相同：pct 只提高易理解性/相关性，降低丰富度/建模度；跨 judge ρ=.774、ICC=.863、α=.753。
+- 结论：**zh15 上默认 base 仍最优**；pct25 与 base 近似同档但无收益。
+
+### 12.2 多用户 5 维复核（44 条 PICK，mc=1）
+
+产物：`context_e16_multiuser_mc1.json`、`judge_multiuser_mc1_{qwen,deepseek}.json`、`multiuser_mc1_report.json/.md`。
+块规模：base 58.48 节点（跨主体占比 .254）；pct25 26.93（.180）；pct50 16.27（.158）；pct75 9.43（.160）。
+
+| 臂 | 覆盖度 | 群体建模度 | 话题延续性 | 相关性 | 易理解性 | U(qwen / ds) |
+|---|---:|---:|---:|---:|---:|---:|
+| base | 4.70 / 4.39 | 3.89 / 3.32 | 4.61 / 4.27 | 4.23 / 4.32 | 4.45 / 4.23 | **4.373 / 4.026** |
+| pct25 | 4.41 / 4.16 | 3.18 / 2.98 | 4.52 / 4.18 | 4.41 / 4.32 | 4.61 / 4.36 | 4.078 / 3.844 |
+| pct50 | 3.91 / 3.89 | 2.68 / 2.64 | 4.07 / 3.95 | 4.27 / 4.11 | 4.43 / 4.34 | 3.653 / 3.590 |
+| pct75 | 3.50 / 3.57 | 2.25 / 2.34 | 3.89 / 3.82 | 4.09 / 4.02 | 4.59 / 4.43 | 3.351 / 3.369 |
+
+- U 差（base−pct）：qwen +0.294 / +0.719 / +1.022（p=.0045 / 4e-5 / 2e-6）；ds +0.182 / +0.436 / +0.657（p=.027 / 3e-5 / 1e-6）。
+- 多用户损失集中在**覆盖度与群体建模度**（pct50 base−pct 分别为 qwen +0.795/+1.205、ds +0.500/+0.682），相关性/易理解性并未如单用户那样明显上升；跨主体占比虽下降（.254→.158–.180），但代价是桥接/覆盖丢失。
+- 结论：多用户图上主动分位过滤更差，默认 base 明确最优。
+
+### 12.3 mc=1 稳定性（E7 式，3 次重跑）
+
+产物：`stability_e16_mc1.json`。
+- 检索层：base/pct25/pct50 均 **70/70 题三次完全一致**（Jaccard 1.000），无抖动；
+- 生成层（前 10 题 ×3 次）：字符相似度均值 base .797 / pct25 .786 / pct50 .829；最低 .465 / .368 / .247；节点数极差 0、无降级；
+- 小候选集（如 pct50 q01）故事字数可在 88–366 间波动（相似度 .306），说明**检索确定、生成层仍有随机性**，短候选集下尤其明显；结论仍按方向解读。
+
+### 12.4 汇总、图与论文同步
+
+- 汇总：`eval/outputs/e16_fine/e16_fine_summary.json`；
+- 图：`docs/paper/figs/fig_e16_fine_curve.{png,pdf}` 与 `_en` 版（脚本 `eval/plot_e16_fine.py`），已作为中文稿图 9 / 英文稿 Figure~\ref{fig:e16fine}；
+- 论文：中文稿与 `main.tex` 更新 §6.8、§7.4、§7.7（三）、§8 第 3 条与附录 D，标注为 **v0.5.7 工作稿（2026-12-22，未归档）**；LaTeX 编译两遍通过（33 页，无 undefined/overfull）；
+- 仓库：`eval/README.md` 已补 E16 全套命令；`eval/outputs/e16_fine/` 维持 gitignored，不强制入库（脚本可重建，汇总 JSON 供本地复核）；
+- 收尾结论：**默认 τ=0.30（不启用节点过滤）在 m3/zh15、单用户/多用户、自然规模/等规模下均是最优或最保守选择；分位点模式仅作为用户偏好“更聚焦/更可读”的可调档，不宣称质量增益；同预算质量提升留给新表示/监督信号。**

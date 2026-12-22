@@ -1225,8 +1225,31 @@ a quantile form: for the per-hop candidate set $C_q$ and a target keep rate $\rh
 \]
 i.e., keep the top $\rho$ fraction by cosine. A user who wants more relevance lowers $\rho$; a
 user who wants more richness raises it. Cross-dataset comparisons should align $\rho$, not the
-absolute $\tau$. The current grid has only three informative points (0.30 / 0.45 / 0.55);
-the 0.45--0.55 region (about 50\% keep) remains for future dataset-specific work.
+absolute $\tau$. A fine node-level grid (0.30--0.65 step 0.01 plus corpus quantiles; 70
+queries, m3) shows no smooth interior optimum: $\tau\le0.32$ is a no-op, 0.33--0.42 is a gentle
+slope, 0.43--0.52 is steep (largest step 0.490$\rightarrow$0.499: $-4.27$ nodes, 47/70 queries
+changed, Jaccard .812), and $>0.55$ converges to the five seed nodes (Figure~\ref{fig:e16fine}).
+Filtered nodes include gold hits (at $\tau=.45$, 20 hits across 11 queries; at .499, 45 hits
+across 25 queries), temporal anchors and hubs, with degree/centrality/type composition close to
+the default output. Across embeddings the absolute meaning shifts: mean purpose--node cosine is
+.419 on bge-large-zh-v1.5 vs .500 on m3, and the default $\tau=.30$ already changes 13/70 queries
+on zh15; matching the same keep target needs $\tau$ lower by 0.06--0.08 on zh15. With
+\texttt{min\_candidates=1}, the percentile mode cuts the cross-embedding keep gap from .214
+(absolute $\tau$) to .006; however, four-dimensional judging (qwen + deepseek) with pct25/50/75
+shows higher comprehensibility/relevance but lower richness/modeling and lower total3/$U$ than
+the default base, and base remains best after equal-size matching, on zh15 and on the multi-user
+five-dimension rubric. The default $\tau=0.30$ (no active node filtering) therefore remains the
+conservative optimum; the percentile mode is an explicit user-preference focus/readability knob,
+not a default quality gain.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\figwidth]{fig_e16_fine_curve_en.pdf}
+\caption{E16 fine grid and percentile calibration. (a) Node count versus absolute $\tau$ for
+bge-m3 and bge-large-zh-v1.5. (b) Actual keep rate of the per-hop percentile mode
+(min\_candidates=1) against nominal keep $1-q/100$.}
+\label{fig:e16fine}
+\end{figure}
 
 The same logic applies to \textbf{depth}. Hop3$\rightarrow$5 still adds a little $U$ on the
 single-user graph, but on the multi-user graph hop1$\rightarrow$3 is the main gain and
@@ -1559,26 +1582,21 @@ structured grid (100 / 500 / 2000 nodes $\times$ out-degree 2 / 5 / 10 $\times$ 
 $\delta=\lambda(\mu_{\text{peak}}-\mu_{\text{tail}})$ and testing them on held-out graphs.
 Acceptance: within 5\% of the grid-search optimum on the held-out graphs.
 
-\paragraph{(iii) Refining the $\tau$ curve and testing same-budget quality.}
-E16 evaluates injected levels 0 / 0.30 / 0.45 / 0.55. Since 0.30 sits below the minimum
-full-corpus cosine of 0.324, it is a no-op, leaving only three informative levels
-(0.30 / 0.45 / 0.55), and the region between 0.45 and 0.55 (about 50\% keep) remains unsampled.
-The curve therefore shows only that a higher $\tau$ trades richness for relevance; it is not
-enough to locate an inflection point or an optimal keep rate. A useful path is to (1) add
-points by quantile: on the current corpus, $\tau\approx0.466$ (keep 75\%), 0.499 (keep 50\%),
-and 0.533 (keep 25\%), reporting $U(\rho)$, the four dimensions $(\rho)$, and node counts
-$(\rho)$; (2) evaluate a per-hop quantile: the current \texttt{purpose\_filter\_threshold} is a
-global scalar although filtering happens at every hop, so a strict version should compute
-$\mathrm{Quantile}_{1-\rho}$ on each hop's candidate set and handle jitter on small candidate
-sets (e.g.\ by mixing with corpus-level quantiles); (3) align the same keep rate $\rho$ across
-embeddings and datasets instead of the same absolute $\tau$; and (4) test same-budget quality:
-E4 equal-size and E11 both find no quality advantage of the current purpose representation at a
-fixed budget, so improving it would require a new representation or supervision signal rather
-than further tuning of $\tau$. Acceptance: the fine grid locates an inflection point of
-$U(\rho)$ with $\tau^*$ across judges differing by at most 0.10; the percentile version gives
-consistent relevance/richness directions at the same $\rho$ on bge-m3 and bge-large-zh; and if
-same-budget quality still does not improve, the paper states explicitly that the purpose channel
-is a size control for traceable coverage, not a better-user-model selector.
+\paragraph{(iii) Refining the $\tau$ curve and testing same-budget quality (completed).}
+The fine grid (0.30--0.65 step 0.01 plus corpus quantiles) and the per-hop percentile mode
+(q=5--95, \texttt{min\_candidates=1}, floor .30) were completed on m3 and bge-large-zh-v1.5, with
+four-arm judging (base / pct25 / pct50 / pct75) by qwen3.8-flash and deepseek-v4-flash, plus
+equal-size, multi-user five-dimension and stability checks. The fine grid finds no interior
+optimum (largest step 0.490$\rightarrow$0.499: $-4.27$ nodes, 47/70 queries changed); the
+absolute threshold drifts across embeddings (the same keep target needs $\tau$ lower by
+0.06--0.08 on zh15), and \texttt{min\_candidates=1} cuts the cross-embedding keep gap from .214
+to .006. Yet the percentile arms only raise comprehensibility/relevance while lowering
+richness/modeling: total3 and $U$ decrease monotonically relative to the default base, base stays
+best after equal-size matching and on zh15, and the multi-user five-dimension rubric shows the
+same direction (losses concentrated in coverage and group modeling). The remaining open problem
+is same-budget quality: it requires a new purpose representation or supervision signal rather
+than further tuning of $\tau$. The percentile mode is therefore an explicit user-preference
+knob (focus/readability versus coverage), not a default quality gain.
 
 \paragraph{(iv) Formalising the extraction constraint and traceability.}
 This paper treats the graph as an input (Section~\ref{sec:method}): the main experiments use a
@@ -1629,15 +1647,18 @@ budget---they only bound where those findings can be extrapolated.
   \item \textbf{Thresholds and the peak band are boundaries, not defects.} The defaults of both
         $\tau$ and $\delta$ sit in the no-filtering region: the zero-sum trade-off is a trade-off
         curve (Section~\ref{sec:zerosum}), and $\delta$ is a round-level output-volume valve
-        (Section~\ref{sec:peakvalve}). E16 has only three informative points (0.30 / 0.45 /
-        0.55); the 0.45--0.55 region (about 50\% keep) is unsampled; gpt failed on the seven-arm
-        joint prompt, so E16 uses two judges (ICC 0.913). The meaning of an absolute $\tau$
-        drifts across embeddings (the same unrelated text scores 0.405 on bge-m3 and 0.269 on
-        bge-large-zh), and on the multi-user graph $\tau=0.45$ removes SOCIAL/SCENARIO bridge
-        nodes and lowers group modeling (direction agrees across all three judges); thresholds
-        must therefore be re-parameterized by quantile or keep rate. A percentile threshold
-        (pct50) matches absolute $\tau=0.45$ at equal volume ($\Delta U=-0.03$) but is not a
-        quality gain.
+        (Section~\ref{sec:peakvalve}). The E16 fine grid (0.30--0.65 step .01 plus corpus
+        quantiles) and the mc=1 percentile validation find no interior optimum: the largest step
+        is .490$\rightarrow$.499 ($-4.27$ nodes, 47/70 queries), and $>0.55$ converges to the
+        five seeds. Default .30 is a no-op on m3 but already changes 13/70 queries on
+        bge-large-zh-v1.5; matching the same keep target needs $\tau$ lower by 0.06--0.08.
+        \texttt{min\_candidates=1} cuts the cross-embedding keep gap from .214 to .006, but
+        four-dimensional judging (qwen/deepseek) and equal-size matching show that percentile
+        arms only raise comprehensibility/relevance while lowering richness/modeling; base stays
+        best, and the multi-user five-dimension rubric agrees (losses concentrated in coverage
+        and group modeling). Absolute thresholds must therefore be re-parameterized by quantile
+        or keep rate; the percentile mode is a user-preference knob, not a default quality gain.
+        gpt was not included in this round (two judges).
   \item \textbf{The metric stance is an explicit choice.} Richness and user modeling are collinear
         with output length, and relevance only measures proximity to the query with the lowest
         reliability. The tiered utility $U$ (0.40 / 0.30 / 0.20 / 0.10) is a summary, not the main
@@ -1984,6 +2005,10 @@ short excerpts, and the data and model versions with dates.
         the relative-$\delta$ comparison, paired-bootstrap equivalence checks, and the E7 rerun
         (\path{eval/outputs/e7/stability_20261211.json}).
   \item Code, data, and prompts are released with the preprint artifact.
+  \item Working draft v0.5.7, 2026-12-22 (not archived): adds the E16 fine grid, cross-embedding
+        and mc=1 percentile node-level/four-dimensional validation, equal-size, multi-user
+        five-dimension and stability checks (Figure~\ref{fig:e16fine}); default conclusions are
+        unchanged.
   \item Version: v0.5.6, 2026-12-15. Presentation only: E5 and E11 are merged into one section
         on the failure boundaries of the purpose channel, secondary tables move to
         Appendix~\ref{app:ablation}, the discussion no longer repeats result numbers, and the

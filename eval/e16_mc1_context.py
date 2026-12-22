@@ -74,6 +74,7 @@ def main() -> None:
     ap.add_argument("--pcts", nargs="*", type=int, default=[25, 50, 75])
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--regen-base", action="store_true", help="base 也现场生成（换 embedding 时不复用 m3 base）")
     args = ap.parse_args()
     os.environ["EMBEDDING_MODEL"] = args.model
 
@@ -84,41 +85,47 @@ def main() -> None:
         qs = qs[:args.limit]
     cache = pickle.loads((ROOT / args.cache).read_bytes())
 
-    # base：从既有 E16 context 中取 injected_0.30 块
-    base_ctx = json.load(open(ROOT / args.base_ctx, encoding="utf-8"))
-    base_rows = {str(r["query_id"]): r for r in base_ctx.get("queries") or []}
+    # base：从既有 E16 context 中取 injected_0.30 块（--regen-base 时现场生成）
     base_blocks: Dict[str, Any] = {}
-    for q in qs:
-        qid = str(q["id"])
-        row = base_rows[qid]
-        inv = {lab: arm for arm, lab in (row.get("label_map") or {}).items()}
-        found = None
-        for lab, blk in (row.get("systems") or {}).items():
-            if inv.get(lab) == "injected_0.30":
-                found = blk
-                break
-        if found is None:
-            raise RuntimeError(f"base ctx missing injected_0.30 for {qid}")
-        base_blocks[qid] = found
+    if not args.regen_base:
+        base_ctx = json.load(open(ROOT / args.base_ctx, encoding="utf-8"))
+        base_rows = {str(r["query_id"]): r for r in base_ctx.get("queries") or []}
+        for q in qs:
+            qid = str(q["id"])
+            row = base_rows[qid]
+            inv = {lab: arm for arm, lab in (row.get("label_map") or {}).items()}
+            found = None
+            for lab, blk in (row.get("systems") or {}).items():
+                if inv.get(lab) == "injected_0.30":
+                    found = blk
+                    break
+            if found is None:
+                raise RuntimeError(f"base ctx missing injected_0.30 for {qid}")
+            base_blocks[qid] = found
 
     arm_keys = ["base"] + [f"pct{p}" for p in args.pcts]
     arm_results: Dict[str, Dict[str, Any]] = {a: {} for a in arm_keys}
     lock = threading.Lock()
     t0 = time.time()
-    # base 写入结果
-    for q in qs:
-        arm_results["base"][str(q["id"])] = base_blocks[str(q["id"])]
+    if not args.regen_base:
+        for q in qs:
+            arm_results["base"][str(q["id"])] = base_blocks[str(q["id"])]
 
-    def gen_arm(pct: int) -> None:
-        arm = f"pct{pct}"
+    def gen_arm(arm: str, pct) -> None:
         _, retriever = build_retriever(str(ROOT / args.yaml), vector_cache_key=args.vector_cache_key)
         orig_get = retriever.purpose_model.get_purpose_vector
         orig_search = retriever.vector_store.search
-        retriever.purpose_filter_percentile = float(pct)
-        retriever.purpose_filter_floor = float(args.floor)
-        retriever.purpose_filter_min_candidates = int(args.min_candidates)
-        retriever.purpose_filter_sigma = 0.0
-        retriever.purpose_filter_threshold = 0.30
+        if pct is None:
+            retriever.purpose_filter_percentile = 0.0
+            retriever.purpose_filter_floor = 0.0
+            retriever.purpose_filter_sigma = 0.0
+            retriever.purpose_filter_threshold = 0.30
+        else:
+            retriever.purpose_filter_percentile = float(pct)
+            retriever.purpose_filter_floor = float(args.floor)
+            retriever.purpose_filter_min_candidates = int(args.min_candidates)
+            retriever.purpose_filter_sigma = 0.0
+            retriever.purpose_filter_threshold = 0.30
         for qi, q in enumerate(qs, 1):
             qid = str(q["id"])
             pv = cache[qid]["pvec"]
@@ -133,12 +140,15 @@ def main() -> None:
         retriever.purpose_model.get_purpose_vector = orig_get
         retriever.vector_store.search = orig_search
 
-    if len(args.pcts) <= 1 or args.workers <= 1:
-        for p in args.pcts:
-            gen_arm(p)
+    todo = [(f"pct{p}", p) for p in args.pcts]
+    if args.regen_base:
+        todo.insert(0, ("base", None))
+    if len(todo) <= 1 or args.workers <= 1:
+        for arm, p in todo:
+            gen_arm(arm, p)
     else:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(args.workers, len(args.pcts))) as ex:
-            list(ex.map(gen_arm, args.pcts))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(args.workers, len(todo))) as ex:
+            list(ex.map(lambda ap: gen_arm(*ap), todo))
 
     rows = []
     for q in qs:

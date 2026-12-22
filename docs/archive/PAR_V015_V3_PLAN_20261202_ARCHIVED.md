@@ -199,7 +199,7 @@
 | E16 推断 vs 注入 | **完成** | inferred τ=0.30/0.45；与 injected 对比见 6.2 |
 | E4 purpose 等规模 | **完成** | 三 judge（69 条共同集；gpt q62 剔除）；`stats_e4_purpose_equal_size.json` |
 | τ 动态公式方法 | **完成** | 6.3 的分位点公式与参数化建议；不执行细分网格 |
-| 论文同步 | **完成（v0.5.3）** | 中文稿与 LaTeX 均已按逐维口径重写：E1/E2/E3/E4/E5/E16 逐维 CI 与信度、E9/E7 移附录、摘要/结论/7.1/7.2/局限；main 与 chinaxiv 均编译通过 |
+| 论文同步 | **完成（v0.5.3）** | 中文稿与 LaTeX 均已按逐维口径重写：E1/E2/E3/E4/E5/E16 逐维 CI 与信度、E9/E7 移附录、摘要/结论/7.1/7.2/局限；main 编译通过 |
 | 图表 | **完成** | fig2 已按当前 E3 重生成；新增 fig4（E4+E16）；fig3（E10）无需改；fig1（frame）已从 LaTeX 移除 |
 | E4 structure 等规模 | **完成** | `context_structure_equal_size.json` + 三 judge；等规模下 full 相关性 +0.30~+0.80、易理解性 +0.29（qwen/ds）；no_peak 全部不显著 |
 | 低相关 A/B 审计 | 未执行，转后续 | 数据集特定分析；不阻塞论文主结论 |

@@ -5,13 +5,6 @@
 %   \usepackage{amsmath,amsfonts}
 \documentclass[11pt]{article}
 
-% ChinaXiv build switch:
-%   pdflatex "\def\CHINAXIVBUILD{1}\input{main.tex}"
-% The switch only changes the front matter (five-part structured abstract,
-% five keywords, author contributions) required by the ChinaXiv template.
-\newif\ifchinaxiv
-\ifdefined\CHINAXIVBUILD\chinaxivtrue\fi
-
 \usepackage[margin=1in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath}
@@ -30,12 +23,7 @@
 \setlength{\emergencystretch}{2em}
 
 \graphicspath{{../figs/}}
-% Figure width: ChinaXiv caps figures at 120mm; other builds use the full text width.
-\ifchinaxiv
-  \newlength{\figwidth}\setlength{\figwidth}{120mm}
-\else
-  \newlength{\figwidth}\setlength{\figwidth}{\linewidth}
-\fi
+\newlength{\figwidth}\setlength{\figwidth}{\linewidth}
 \bibliographystyle{plainnat}
 
 \title{Purpose-Driven Associative Retrieval:\\
@@ -55,53 +43,6 @@ Building a User-Modeling Context from a Memory Graph}
 
 \begin{document}
 \maketitle
-
-\ifchinaxiv
-\begin{abstract}
-\noindent\textbf{Objective.} Dialogue agents must rebuild the user's current state from memory
-rather than retrieve passages that answer a question. We test whether a purpose-driven,
-set-valued traversal over a typed memory graph yields a better user-modeling context than
-vector retrieval and than two existing memory systems.
-
-\par\smallskip
-\noindent\textbf{Methods.} PAR expands candidates along six node types and eight relation types
-with a direction-aware weight matrix, scores them by purpose relevance, and stops by a
-peak-tolerance band over round-level mean scores. Three LLM judges score the produced context
-blocks on a four-dimensional rubric (memory richness, comprehensibility, user modeling, and
-relevance) over a 163-node companion-memory graph with 76 queries, complemented by a same-graph
-isolation design, mechanism ablations, and graph-source and structural-perturbation checks.
-
-\par\smallskip
-\noindent\textbf{Results.} The full system scores 4.44--4.55 against 3.43--3.65 (Graphiti) and
-2.88--3.45 (Mem0) and ranks first with every judge; isolating selection gives $+1.42$ to $+1.73$
-over vector top-$k$ at matched output size (the selection-only variant $+1.05$ to $+1.24$) on
-70 non-abstention queries ($r\approx1.00$). The mechanism ablation shows that the purpose gain is
-output volume: full emits about 7.4 more nodes than no\_purpose and is richer but less
-comprehensible and less relevant, whereas truncating all arms to the same node count leaves the
-four dimensions indistinguishable ($\Delta U$: $-0.01$ / $+0.10$ / $+0.03$). The purpose-filter threshold $\tau$ is an output-volume knob: 0.30 is below
-the minimum purpose--node cosine (0.324) and removes nothing, 0.45 starts to cut the lower tail,
-and 0.55 removes about 83\% of the nodes, while the tiered utility decreases monotonically
-($\tau^*=0$). A structured frame does not recover per-node quality at a fixed budget and is
-reported as a negative result.
-
-\par\smallskip
-\noindent\textbf{Limitations.} The study uses one manually built graph, 76 queries, one language,
-and no human user study; the weight matrix is a fixed prior and the purposes are supplied by
-hand.
-
-\par\smallskip
-\noindent\textbf{Conclusions.} Associative selection is a reliable gain. The purpose channel
-expands traceable coverage rather than selecting better nodes at the same budget: its default
-threshold is inactive,
-raising $\tau$ is zero-sum, and $\tau$ should be parameterized by a cosine quantile. A structured
-frame is a negative result under the current representation. A multi-user replication preserves
-these conclusions and adds that ``out of scope'' has no intrinsic polarity.
-\end{abstract}
-
-\noindent\textbf{Keywords:} Associative memory; Agent long-term memory; Memory graph;
-LLM evaluation; User modeling
-
-\else
 
 \begin{abstract}
 Retrieval research mostly targets question answering: given a query, return passages that
@@ -162,7 +103,6 @@ same-budget effect ($\Delta U=+0.015/+0.037$, CIs crossing zero). Extra nodes ar
 membership: irrelevant injected content lowers $U$ by 0.76 while real other participants raise
 it by 0.47.
 \end{abstract}
-\fi
 
 \section{Introduction}
 
@@ -1596,7 +1536,7 @@ and cross-subject or cross-scenario contamination for precision.
 \subsection{Future Work}
 \label{sec:future}
 
-We leave three pieces of work to later contributors, because each needs controlled large-scale
+We leave four pieces of work to later contributors, because each needs controlled large-scale
 data that this study does not have.
 
 \paragraph{(i) Calibrating and learning the jump-axis weights.}
@@ -1619,20 +1559,26 @@ structured grid (100 / 500 / 2000 nodes $\times$ out-degree 2 / 5 / 10 $\times$ 
 $\delta=\lambda(\mu_{\text{peak}}-\mu_{\text{tail}})$ and testing them on held-out graphs.
 Acceptance: within 5\% of the grid-search optimum on the held-out graphs.
 
-\paragraph{(iii) Testing a purpose representation at equal output size.}
-Section~\ref{sec:e11} finds no same-budget gain from the structured frame, and the three
-requirements are produced by a hand-written mapping; four of five free-form purposes are not
-recognised. A structured frame may still be worth revisiting, but it must be evaluated with the
-output budget held fixed and with the four-dimensional judge, not only on retrieval-level
-divergence. Nodes carry a \texttt{timestamp} field written from the batch time, but the retrieval
-path does not use a time window or time filter; there is also no structured subject field, so
-``time window'' and ``whose episode'' are only approximated. A workable path is to compile the
-frame with a model, using a small set of human annotations as seeds and calibrating the
-compilation against human labels rather than only against downstream metrics; the retrieval path
-would need to consume the existing time field, and the schema a structured subject field.
-Acceptance: at least 80\% of free-form purposes yield a non-empty frame (currently 1 in 5), the
-equal-size protocol gives a positive $\Delta U$ whose confidence interval excludes zero, and the
-result holds for intents outside vent / plan / recommend.
+\paragraph{(iii) Refining the $\tau$ curve and testing same-budget quality.}
+E16 evaluates injected levels 0 / 0.30 / 0.45 / 0.55. Since 0.30 sits below the minimum
+full-corpus cosine of 0.324, it is a no-op, leaving only three informative levels
+(0.30 / 0.45 / 0.55), and the region between 0.45 and 0.55 (about 50\% keep) remains unsampled.
+The curve therefore shows only that a higher $\tau$ trades richness for relevance; it is not
+enough to locate an inflection point or an optimal keep rate. A useful path is to (1) add
+points by quantile: on the current corpus, $\tau\approx0.466$ (keep 75\%), 0.499 (keep 50\%),
+and 0.533 (keep 25\%), reporting $U(\rho)$, the four dimensions $(\rho)$, and node counts
+$(\rho)$; (2) evaluate a per-hop quantile: the current \texttt{purpose\_filter\_threshold} is a
+global scalar although filtering happens at every hop, so a strict version should compute
+$\mathrm{Quantile}_{1-\rho}$ on each hop's candidate set and handle jitter on small candidate
+sets (e.g.\ by mixing with corpus-level quantiles); (3) align the same keep rate $\rho$ across
+embeddings and datasets instead of the same absolute $\tau$; and (4) test same-budget quality:
+E4 equal-size and E11 both find no quality advantage of the current purpose representation at a
+fixed budget, so improving it would require a new representation or supervision signal rather
+than further tuning of $\tau$. Acceptance: the fine grid locates an inflection point of
+$U(\rho)$ with $\tau^*$ across judges differing by at most 0.10; the percentile version gives
+consistent relevance/richness directions at the same $\rho$ on bge-m3 and bge-large-zh; and if
+same-budget quality still does not improve, the paper states explicitly that the purpose channel
+is a size control for traceable coverage, not a better-user-model selector.
 
 \paragraph{(iv) Formalising the extraction constraint and traceability.}
 This paper treats the graph as an input (Section~\ref{sec:method}): the main experiments use a
@@ -1777,12 +1723,6 @@ PAR is not a stronger RAG but a solution to a different problem. Its value is to
 of evaluation from a ranked list to a user-modeling context, to give this still standard-less
 area a reproducible starting point, and to state clearly where the current ceiling is.
 
-\ifchinaxiv
-\section*{Author Contributions}
-Siyu Chen: conceptualization, methodology, software, validation, formal analysis, investigation,
-data curation, visualization, writing---original draft, and writing---review and editing.
-
-\fi
 \appendix
 
 \section{Per-Judge Dimensional Values (E1 / E3)}
@@ -2042,7 +1982,7 @@ short excerpts, and the data and model versions with dates.
   \item Multi-user revision (2026-12-12): adds the five-dimension replication, the percentile
         purpose filter (\texttt{purpose\_filter\_percentile/floor/min\_candidates}, default off),
         the relative-$\delta$ comparison, paired-bootstrap equivalence checks, and the E7 rerun
-        (\texttt{stability\_20261211.json}).
+        (\path{eval/outputs/e7/stability_20261211.json}).
   \item Code, data, and prompts are released with the preprint artifact.
   \item Version: v0.5.6, 2026-12-15. Presentation only: E5 and E11 are merged into one section
         on the failure boundaries of the purpose channel, secondary tables move to

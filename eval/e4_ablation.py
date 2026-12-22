@@ -21,7 +21,7 @@
 | `no_purpose` | `purpose_blind=True`（不推断/不做目的种子/不过滤/组合分不含目的/寻峰改用跳转权重） | 目的驱动（四处同时） |
 | `random_purpose` | 注入 3 条**随机节点正文**当目的 | 目的的"相关性"（流程保留） |
 | `no_jump_axis` | 把 `get_jump_weight` 临时替换为恒 1.0（方向无关、类型无关） | 跳转轴的类型×方向权重 |
-| `no_peak_band` | `peak_tolerance=10`（带宽大于任何 μ 差 → 全轮进带）+ `max_hops=3` | 寻峰/容忍带（改为固定 3 跳） |
+| `no_peak_band` | `peak_tolerance=10`（带宽大于任何 μ 差 → 全轮进带）；跳数沿用 full 默认值，输出按 full 节点数截断 | 寻峰/容忍带（不是跳数） |
 
 用法：
     python -m eval.e4_ablation --batch purpose --limit 12

@@ -394,8 +394,8 @@ MCP Server 将记忆图谱暴露为 10 个工具，支持 stdio 与 SSE 两种�
 
 ## 参考与论文
 
-- [PAR 论文中文完整版](docs/paper/PAR-paper-zh.md)（v0.5.7 工作稿，2026-12-25，未归档；最新归档 v0.5.6，2026-12-15）
-- [PAR 论文 v0.5.6 PDF](docs/paper/PAR-paper_v0.5.6_20261215.pdf)（最新已归档版本）
+- [PAR 论文中文完整版](docs/paper/PAR-paper-zh.md)（v0.5.7，2026-12-25，Zenodo 归档；版本 DOI 见记录页）
+- [PAR 论文 v0.5.7 PDF](docs/paper/PAR-paper_v0.5.7_20261225.pdf)（最新归档版本）
 - DOI：[预印本 10.5281/zenodo.25227976](https://doi.org/10.5281/zenodo.25227976) · [代码/数据 10.5281/zenodo.25228048](https://doi.org/10.5281/zenodo.25228048)
 - [0828前置数据管理与后处理.md](docs/theory/0828前置数据管理与后处理.md)（前置数据管理 / LLM DBA 理论部分）
 - [1118PAR检索理论文档.md](docs/theory/1118PAR检索理论文档.md)（PAR 原理与实现 / 开发者向）

@@ -349,7 +349,10 @@ user wants to do, or how the user wants to be understood. A candidate $v$ enters
 only if $\cos(e_v,e_p)\ge\tau_p$, with $\tau_p=0.30$ by default. The value is bound to the
 embedding model and must be re-calibrated when the model changes (Section~\ref{sec:e16}).
 In the current 163-node corpus this default sits below the minimum purpose--node cosine (0.324)
-and therefore removes no candidate (Section~\ref{sec:e16}).
+and therefore removes no candidate (Section~\ref{sec:e16}). $\tau_p$ is a dynamic focus/coverage
+knob adjusted to user preference; the default 0.30 is only a non-extreme conventional baseline
+for this embedding/corpus (a no-op here), not a universal optimum; across datasets one should align
+by quantile/keep rate rather than absolute value.
 
 The purpose has two roles: it \emph{filters} semantic neighbours that are unrelated to the
 current intent, and it \emph{orders} the candidates that survive, replacing query-to-node
@@ -392,7 +395,9 @@ as a round-level output-volume valve rather than a same-budget quality mechanism
 (Section~\ref{sec:multiuser}). The per-query output is a staircase---a round enters or leaves as
 a whole, and the largest single jump accounts for about 0.73 of the mean increment---so the
 smooth aggregate curve is an average over per-query steps, and $\delta$ controls how many rounds
-are kept, not a continuous node budget. The seed round is always included and is excluded from the peak sequence: its mean is
+are kept, not a continuous node budget. Like $\tau$, $\delta$ is a dynamic round-coverage knob
+adjusted to user preference; the default 0.10 is a non-extreme conventional baseline (saturated
+on this corpus), not a universal optimum. The seed round is always included and is excluded from the peak sequence: its mean is
 computed over the $k$ nodes closest to the query, a different population from the expansion
 candidates, and including it would pin $h^\ast$ at zero.
 
@@ -1240,7 +1245,16 @@ shows higher comprehensibility/relevance but lower richness/modeling and lower t
 the default base, and base remains best after equal-size matching, on zh15 and on the multi-user
 five-dimension rubric. The default $\tau=0.30$ (no active node filtering) therefore remains the
 conservative optimum; the percentile mode is an explicit user-preference focus/readability knob,
-not a default quality gain.
+not a default quality gain. A separate six-arm judge batch on absolute $\tau$
+(0 / 0.45 / 0.466 / 0.499 / 0.533 / 0.55; not comparable in absolute value to the seven-arm
+table above) confirms the monotone decline:
+$U$(qwen)=4.32/4.16/3.94/3.55/3.19/2.90 and deepseek 4.30/4.16/3.95/3.59/3.16/2.97;
+relative to $\tau=0$, every arm lowers richness and modeling while raising relevance and
+comprehensibility (at .45: +.39/+.29 richness, +.39/+.33 modeling, -.26/-.17 comprehensibility,
+-.39/-.29 relevance for qwen/deepseek; cross-judge $\rho=.821$, ICC $=.897$, $\alpha=.818$).
+A per-query threshold spectrum gives first-active $\tau$ means of .389 (m3) and .305 (zh15), with
+only .03/.09 gaps $>0.05$ per query, so extraction-induced clusters are weak and the staircase
+comes mainly from discrete per-hop candidate sets.
 
 \begin{figure}[h]
 \centering
@@ -1313,21 +1327,21 @@ defect.
 
 \begin{figure}[t]
   \centering
+  \includegraphics[width=\figwidth]{fig4_purpose_tau.pdf}
+  \caption{(a) E4: at natural size full exceeds no\_purpose by about 0.32 $U$; at equal size the
+  gap shrinks to 0.04. The gain is traceable coverage, not per-node quality. (b) E16: raising $\tau$
+  cuts output nodes, raises relevance, lowers richness, and lowers $U$ monotonically; the dotted
+  line marks the minimum cosine 0.324.}\label{fig:purpose_tau}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
   \includegraphics[width=\textwidth]{../figs/fig6_depth_contam_en.pdf}
   \caption{Depth and contamination (single-user graph). (a) Depth scan: richness and modeling rise
   while relevance and comprehensibility fall; $U$ peaks at hop3--5. (b) Contamination probe:
   appending ten same-scene items is nearly free, while ten off-goal items crash relevance
   ($4.11\rightarrow1.74$) and $U$ ($-0.90$)---the reason depth is ``nearly free'' only on a
   single-user graph.}\label{fig:depthcontam}
-\end{figure}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\figwidth]{fig4_purpose_tau.pdf}
-  \caption{(a) E4: at natural size full exceeds no\_purpose by about 0.32 $U$; at equal size the
-  gap shrinks to 0.04. The gain is traceable coverage, not per-node quality. (b) E16: raising $\tau$
-  cuts output nodes, raises relevance, lowers richness, and lowers $U$ monotonically; the dotted
-  line marks the minimum cosine 0.324.}\label{fig:purpose_tau}
 \end{figure}
 
 \subsection{Multi-User Replication}
@@ -1505,7 +1519,8 @@ expected artifact, not evidence of no contribution.
 
 The symmetric conclusion with $\tau$: \textbf{$\tau$ and $\delta$ are the same kind of
 knob---one per node, one per round---both controlling output volume. Their defaults (0.30 /
-0.10) sit in the no-filtering region on both graphs, and operating points should be aligned
+0.10) sit in the no-filtering region on both graphs and are non-extreme conventional baselines
+within a user-adjustable focus/coverage preference, not universal optima; operating points should be aligned
 across graphs by kept fractions ($\rho$ / band ratio), not absolute values.}
 
 \subsection{The Zero-Sum Nature of Threshold Tuning}
@@ -1526,7 +1541,8 @@ points in Section~\ref{sec:e16} and Figure~\ref{fig:purpose_tau}). A quantile th
 $\tau=Q_{1-p}(\cos)$ replaces the absolute value with a retention ratio. At the same $p$,
 contamination varies across graphs by 3.5--3.9 pp (m3 and zh-1.5), so $p$ is portable for
 contamination; output size and gold recall at the same $p$ scale with graph size, so the budget
-is not portable.
+is not portable. $\tau$ and $\delta$ are therefore dynamic user-preference knobs, and their
+defaults are conventional, non-extreme baselines rather than recommended optima.
 
 Two corollaries follow. First, ``tuning the threshold to the right value'' is not a solvable
 engineering problem unless the space is changed first, either by a different representation or
@@ -1559,8 +1575,9 @@ and cross-subject or cross-scenario contamination for precision.
 \subsection{Future Work}
 \label{sec:future}
 
-We leave four pieces of work to later contributors, because each needs controlled large-scale
-data that this study does not have.
+We leave four pieces of work to later contributors: items (i), (ii), and (iv) need controlled
+large-scale data that this study does not have; item (iii) records the open research direction
+left after the completed E16 validation (Sections~\ref{sec:e16} and~\ref{sec:zerosum}).
 
 \paragraph{(i) Calibrating and learning the jump-axis weights.}
 The $6\times8$ matrix is a hand-specified prior. We only ran coarse ablations (all zeros, all
@@ -1582,21 +1599,28 @@ structured grid (100 / 500 / 2000 nodes $\times$ out-degree 2 / 5 / 10 $\times$ 
 $\delta=\lambda(\mu_{\text{peak}}-\mu_{\text{tail}})$ and testing them on held-out graphs.
 Acceptance: within 5\% of the grid-search optimum on the held-out graphs.
 
-\paragraph{(iii) Refining the $\tau$ curve and testing same-budget quality (completed).}
-The fine grid (0.30--0.65 step 0.01 plus corpus quantiles) and the per-hop percentile mode
-(q=5--95, \texttt{min\_candidates=1}, floor .30) were completed on m3 and bge-large-zh-v1.5, with
-four-arm judging (base / pct25 / pct50 / pct75) by qwen3.8-flash and deepseek-v4-flash, plus
-equal-size, multi-user five-dimension and stability checks. The fine grid finds no interior
-optimum (largest step 0.490$\rightarrow$0.499: $-4.27$ nodes, 47/70 queries changed); the
-absolute threshold drifts across embeddings (the same keep target needs $\tau$ lower by
-0.06--0.08 on zh15), and \texttt{min\_candidates=1} cuts the cross-embedding keep gap from .214
-to .006. Yet the percentile arms only raise comprehensibility/relevance while lowering
-richness/modeling: total3 and $U$ decrease monotonically relative to the default base, base stays
-best after equal-size matching and on zh15, and the multi-user five-dimension rubric shows the
-same direction (losses concentrated in coverage and group modeling). The remaining open problem
-is same-budget quality: it requires a new purpose representation or supervision signal rather
-than further tuning of $\tau$. The percentile mode is therefore an explicit user-preference
-knob (focus/readability versus coverage), not a default quality gain.
+\paragraph{(iii) Same-budget quality: a new purpose representation or supervision signal.}
+Background (completed): the fine grid (0.30--0.65 step 0.01 plus corpus quantiles), the six-arm
+absolute-$\tau$ judge batch (0 / 0.45 / 0.466 / 0.499 / 0.533 / 0.55), the per-hop percentile
+mode (q=5--95, \texttt{min\_candidates=1}, floor .30) and four-arm judging (base / pct25 / pct50 /
+pct75) were completed on m3 and bge-large-zh-v1.5 with qwen3.8-flash and deepseek-v4-flash, plus
+equal-size, multi-user five-dimension and stability checks. The fine grid and the six-arm judge
+show a monotone decline with no interior optimum (largest step 0.490$\rightarrow$0.499: $-4.27$
+nodes, 47/70 queries changed); the absolute threshold drifts across embeddings (the same keep
+target needs $\tau$ lower by 0.06--0.08 on zh15), and \texttt{min\_candidates=1} cuts the
+cross-embedding keep gap from .214 to .006. Yet the percentile arms only raise
+comprehensibility/relevance while lowering richness/modeling: total3 and $U$ decrease
+monotonically relative to the default base, base stays best after equal-size matching and on
+zh15, and the multi-user five-dimension rubric shows the same direction (losses concentrated in
+coverage and group modeling). The percentile mode is therefore an explicit user-preference knob
+(focus/readability versus coverage), not a default quality gain.
+
+The open problem is same-budget quality: the current purpose representation has no quality
+advantage at a fixed budget (E4 equal-size, E11, and this round agree). Improving it requires a
+new purpose representation or supervision signal rather than further tuning of $\tau$. A useful
+path is to supervise node-type, relation-type, and turn-target signals on controlled data and
+compare the same-budget four-dimension / relevance--coverage frontier; acceptance: a stable gain
+in at least one dimension at equal node budget without significant losses elsewhere.
 
 \paragraph{(iv) Formalising the extraction constraint and traceability.}
 This paper treats the graph as an input (Section~\ref{sec:method}): the main experiments use a
@@ -2005,10 +2029,10 @@ short excerpts, and the data and model versions with dates.
         the relative-$\delta$ comparison, paired-bootstrap equivalence checks, and the E7 rerun
         (\path{eval/outputs/e7/stability_20261211.json}).
   \item Code, data, and prompts are released with the preprint artifact.
-  \item Working draft v0.5.7, 2026-12-22 (not archived): adds the E16 fine grid, cross-embedding
-        and mc=1 percentile node-level/four-dimensional validation, equal-size, multi-user
-        five-dimension and stability checks (Figure~\ref{fig:e16fine}); default conclusions are
-        unchanged.
+  \item Working draft v0.5.7, 2026-12-25 (not archived): adds the E16 fine grid, cross-embedding,
+        six-arm absolute-$\tau$ judge, per-query threshold spectrum and mc=1 percentile
+        node-level/four-dimensional validation, equal-size, multi-user five-dimension and
+        stability checks (Figure~\ref{fig:e16fine}); default conclusions are unchanged.
   \item Version: v0.5.6, 2026-12-15. Presentation only: E5 and E11 are merged into one section
         on the failure boundaries of the purpose channel, secondary tables move to
         Appendix~\ref{app:ablation}, the discussion no longer repeats result numbers, and the

@@ -1,7 +1,7 @@
 # E16 目的过滤阈值 τ 细分与分位点验证计划
 
 日期：2026-12-20
-状态：全部阶段已完成（2026-12-22）：节点级细网格/跨模型/分位点扫参 + mc=1 四维 judge + 等规模 + zh15/多用户 5 维复核 + 稳定性 + 汇总/图/论文同步（v0.5.7 工作稿，未归档）
+状态：全部阶段已完成（2026-12-25）：节点级细网格/跨模型/分位点扫参 + 绝对 τ 六臂 judge + mc=1 四维 judge + 等规模 + zh15/多用户 5 维复核 + 稳定性 + 逐题阈值谱 + 汇总/图/论文同步（v0.5.7 工作稿，未归档）
 依据：论文 v0.5.6 §6.8 / §7.4 / §7.7（三）；V5 计划 §4.8（分位点模式已实现，首轮对照）
 定位：把 E16 从“三个有效绝对阈值的单调曲线”补成“按保留率可读、可跨 embedding/图对齐、可判定拐点与同预算含义”的完整结论；不预设结果为正。
 
@@ -115,18 +115,18 @@ else:
 
 ### 3.2 臂设计（控制单次联合 prompt 臂数）
 
-1. **细网格绝对 τ 批（主）**：6 臂
-   `injected τ ∈ {0, 0.45, 0.466, 0.499, 0.533, 0.55}`。
+1. **细网格绝对 τ 批（主，已执行 2026-12-25）**：6 臂
+   `injected τ ∈ {0, 0.45, 0.466, 0.499, 0.533, 0.55}`（`context_e16_abs_fine.json`，qwen+deepseek 全部完成，结果见 §13）。
    - 先复用既有 `eval/outputs/e16/context_e16_tau.json` 的 τ=0 / 0.45 / 0.55 块（校验 commit/embedding 元数据一致），只新生成 3 个补点臂；
    - 为避免跨批 judge 语境不同，整批 6 臂一起判分 qwen + deepseek；
    - 可选 gpt：拆成 ≤4 臂小批（如 {0, 0.466, 0.499, 0.533}），只作 τ* 方向复核。
-2. **分位点批**：4 臂
-   `pct q ∈ {25, 50, 75}`（分别对应尽量保留 75% / 50% / 25% 候选）+ 锚点 `τ=0`；配置 `floor=0.30`、`min_candidates=10`。
-   - 与 3.2.1 的同 ρ 绝对 τ 档（0.466 / 0.499 / 0.533）做等量对照；
-   - 小候选集敏感性另做节点级扫参（floor {0, .30} × min_candidates {5, 10, 20}，pct50，单/多用户各一组），先不全部上 judge。
-3. **跨 embedding**：`EMBEDDING_MODEL=BAAI/bge-large-zh-v1.5`、`vector-cache-key comprehensive_zh15`，重跑细网格 6 臂 + pct 4 臂（或至少 0/0.499/0.533/pct50 核心臂）；若缓存缺失先补建。
-4. **多用户分位点复核**：V5 多用户数据上跑 pct50 / pct75 与 abs .45 对照（节点级 + 四/五维 judge 按既有多用户协议）。
-5. **同预算检验**：τ=0 / τ≈0.499 / pct50 三臂按等规模（每题取三臂最小节点数，或固定预算 K=15/30）重判 qwen + deepseek。
+2. **分位点批（按 Q4 结论改为 mc=1）**：4 臂
+   `base τ=0.30（分位关闭，m3 上等价空操作）+ pct q ∈ {25, 50, 75}`；配置 `floor=0.30`、`min_candidates=1`（Q4 扫参见 §9：默认 mc=10 回退率 73–78% 导致弱化）。结果见 §10。
+   - 原计划的 `min_candidates=10` 分位批与 `context_e16_pct.json` 不再单独跑，改由 `context_e16_mc1.json` 覆盖；
+   - 小候选集稳定性由 §12.3 的 E7 式重跑与 Q4 扫参覆盖。
+3. **跨 embedding（已执行 mc=1 四臂）**：`BAAI/bge-large-zh-v1.5`、`vector-cache-key comprehensive_zh15`；节点级细网格+分位扫参见 §8/§9，四维 judge 为 base/pct25/pct50/pct75（`context_e16_mc1_zh15.json`，base 现场重新生成，不复用 m3 块）。
+4. **多用户分位点复核（已执行）**：V5 多用户 44 条 PICK 上跑 base / pct25 / pct50 / pct75（mc=1），5 维 judge；原 abs .45 对照未纳入本轮，改为 mc=1 四臂内部对照（§12.2）。
+5. **同预算检验（已执行）**：base τ=.30 / pct25 / pct50 三臂按每题最小节点数等规模（均值 14.97）重判 qwen + deepseek（§11；结果另存 `e16_fine_equivalence.json`）。
 6. **阈值谱诊断（不需要 judge，节点级）**：
    - 对每条 query 输出 purpose–node 余弦谱：min / max / 分位点（或候选集内范围），记录绝对 τ 扫描下每条 query 是否空操作、全收或切入、切掉节点数；
    - 记录每个 τ 档受影响题数、单题跳变幅度、相邻档余弦空隙/簇分布（对应“抽取形成连续相似节点串”的情况）；
@@ -156,10 +156,10 @@ else:
 - `eval/e16_multiuser_mc1.py`：【已实现】多用户图 mc=1 四臂上下文（44 条 PICK，5 维 judge）；
 - `eval/e16_mc1_stability.py`：【已实现】mc=1 检索/生成稳定性（3 次重跑）；
 - `eval/plot_e16_fine.py`：【已实现】生成中英文 `fig_e16_fine_curve` 图；
-- `eval/e16_percentile_grid.py`：设置 `purpose_filter_percentile / floor / min_candidates` 的分位点臂生成与扫参（floor/min_candidates 细扫待做）；
-- `eval/e16_fine_report.py`：汇总 τ*(ρ)、U(ρ)、四维(ρ)、通过率、跨 embedding/跨图对照，并输出 JSON；
-- `eval/e16_threshold_spectrum.py`：逐题余弦谱、生效区间、阶梯跳变、簇/空隙与 m3/zh15 分布对照（节点级，不调用 judge）；
-- 绘图：`eval/plot_e16_fine.py`（中文图 `fig*` + 英文图 `fig*_en`）。
+- `eval/e16_abs_fine_context.py`：【已实现 2026-12-25】绝对 τ 六臂 judge 上下文（复用 0/.45/.55，新生成 .466/.499/.533；meta 记录 code 与源 context code/embedding）；
+- `eval/e16_threshold_spectrum.py`：【已实现 2026-12-25】逐题余弦谱、首次生效 τ、全切 τ、阶梯/空隙与 m3/zh15 对照（输出 `e16_threshold_behavior.json/.md`）；
+- `eval/e16_fine_report.py`：【已实现 2026-12-25】读取各产物生成 `e16_fine_summary.json` 与 `e16_fine_equivalence.json`；
+- `eval/e16_percentile_grid.py`：【已合并】分位点臂生成与 floor/min_candidates 扫参由 `e16_percentile_sweep.py` 覆盖，不再单独建脚本。
 
 ### 4.2 数据与统计产物（新目录，不改旧归档）
 
@@ -178,15 +178,15 @@ else:
 | `context_e16_mc1_zh15.json`、`judge_e16_mc1_zh15_*.json`、`stats_e16_mc1_zh15.json` | 【已生成】zh15 mc=1 四臂复核 |
 | `context_e16_multiuser_mc1.json`、`judge_multiuser_mc1_*.json`、`multiuser_mc1_report.json/.md` | 【已生成】多用户图 5 维复核 |
 | `stability_e16_mc1.json`、`e16_fine_summary.json` | 【已生成】稳定性与总汇总 |
-| `context_e16_abs_fine.json` | 70 题 × 6 臂上下文块 + `label_map` |
-| `judge_e16_abs_fine_{qwen,deepseek}.json`（可选 `_gpt`） | 细网格逐题四维判分 |
-| `stats_e16_abs_fine.json` | 均值/CI、配对检验、逐维、一致性 |
-| `context_e16_pct.json`、`judge_e16_pct_*.json`、`stats_e16_pct.json` | 分位点批 |
-| `context_e16_zh15_*.json` + judge/stats | 跨 embedding 复核 |
-| `context_e16_multiuser_pct.json` + judge/stats | 多用户分位点复核 |
-| `e16_fine_equivalence.json` | 同预算 / 等规模对照 |
-| `e16_threshold_behavior.json` | 逐题余弦谱、生效区间、阶梯/跳变、簇/空隙、m3 vs zh15 分布统计 |
-| `e16_fine_summary.json` | Q1–Q7 汇总与判定结果 |
+| `context_e16_pct.json`、`judge_e16_pct_*.json`、`stats_e16_pct.json` | 【已替换】由 `context_e16_mc1.json` + `judge_e16_mc1_*` 覆盖（mc=1） |
+| `context_e16_zh15_*.json` + judge/stats | 【已替换】`context_e16_mc1_zh15.json` + `judge_e16_mc1_zh15_*` |
+| `context_e16_multiuser_pct.json` + judge/stats | 【已替换】`context_e16_multiuser_mc1.json` + `judge_multiuser_mc1_*` |
+| `e16_fine_equivalence.json` | 【已生成】同预算 / 等规模对照摘要 |
+| `e16_threshold_behavior.json` | 【已生成】逐题余弦谱、生效区间、阶梯/跳变、簇/空隙、m3 vs zh15 分布统计 |
+| `e16_fine_summary.json` | Q1–Q7 汇总与判定结果（由 `eval.e16_fine_report` 生成） |
+| `context_e16_abs_fine.json`、`judge_e16_abs_fine_{qwen,deepseek}.json`、`stats_e16_abs_fine.json`、`dim_pairs_e16_abs_fine.json`、`abs_fine_dim_pairs.md` | 【已生成 2026-12-25】绝对 τ 六臂 judge 与统计 |
+| `e16_threshold_behavior.json`、`e16_threshold_behavior.md` | 【已生成 2026-12-25】逐题阈值谱/生效区间/空隙与 m3/zh15 对照 |
+| `e16_fine_equivalence.json` | 【已生成 2026-12-25】等规模三臂对照摘要（由 `e16_fine_report` 生成） |
 
 图：`docs/paper/figs/fig_e16_fine_curve.{pdf,png}`（及 `_en`），必要时并入论文图 6/图 7 或放附录。
 
@@ -528,6 +528,52 @@ else:
 
 - 汇总：`eval/outputs/e16_fine/e16_fine_summary.json`；
 - 图：`docs/paper/figs/fig_e16_fine_curve.{png,pdf}` 与 `_en` 版（脚本 `eval/plot_e16_fine.py`），已作为中文稿图 9 / 英文稿 Figure~\ref{fig:e16fine}；
-- 论文：中文稿与 `main.tex` 更新 §6.8、§7.4、§7.7（三）、§8 第 3 条与附录 D，标注为 **v0.5.7 工作稿（2026-12-22，未归档）**；LaTeX 编译两遍通过（33 页，无 undefined/overfull）；
+- 论文：中文稿与 `main.tex` 更新 §6.8、§7.4、§7.7（三）、§8 第 3 条与附录 D，标注为 **v0.5.7 工作稿（2026-12-22，未归档）**；LaTeX 编译两遍通过（v0.5.7 初版 33 页，2026-12-25 修订后 34 页，无 undefined/overfull）；
 - 仓库：`eval/README.md` 已补 E16 全套命令；`eval/outputs/e16_fine/` 维持 gitignored，不强制入库（脚本可重建，汇总 JSON 供本地复核）；
 - 收尾结论：**默认 τ=0.30（不启用节点过滤）在 m3/zh15、单用户/多用户、自然规模/等规模下均是最优或最保守选择；分位点模式仅作为用户偏好“更聚焦/更可读”的可调档，不宣称质量增益；同预算质量提升留给新表示/监督信号。**
+
+---
+
+## 13. 补跑：绝对 τ 六臂 judge 与逐题阈值谱（2026-12-25）
+
+产物：`context_e16_abs_fine.json`、`judge_e16_abs_fine_{qwen,deepseek}.json`、`stats_e16_abs_fine.json`、`dim_pairs_e16_abs_fine.json`、`abs_fine_dim_pairs.md`；`e16_threshold_behavior.json/.md`；`e16_fine_equivalence.json`（由 `e16_fine_report.py` 生成）。
+
+### 13.1 绝对 τ 六臂四维 judge（0 / 0.45 / 0.466 / 0.499 / 0.533 / 0.55，n=70）
+
+复用既有 E16 的 0/.45/.55 块（源 context code 6d1d9ae，embedding 校验一致），新生成 .466/.499/.533 三臂；六臂同批匿名打乱，qwen + deepseek 全 70 条。
+
+| τ | 节点数 | U(qwen) / U(ds) | 总分(qwen/ds) |
+|---:|---:|---:|---:|
+| 0 | 40.90 | **4.323 / 4.300** | **4.434 / 4.424** |
+| 0.45 | 30.07 | 4.156 / 4.161 | 4.263 / 4.277 |
+| 0.466 | 25.19 | 3.940 / 3.950 | 4.005 / 4.033 |
+| 0.499 | 13.91 | 3.554 / 3.587 | 3.628 / 3.704 |
+| 0.533 | 7.26 | 3.194 / 3.164 | 3.266 / 3.276 |
+| 0.55 | 6.20 | 2.897 / 2.966 | 2.972 / 3.110 |
+
+- 逐档对所有 lower τ 配对显著（tau0−tau.45：qwen +0.171 p=.0015、ds +0.147 p=.0019；tau0−tau.55：+1.462 / +1.315，p≈1e−12）；跨 judge ρ=.821、ICC=.897、α=.818。
+- 四维方向与 mc=1 批一致：过滤提高相关性/易理解性、降低丰富度/建模度；无内部最优点，τ=0 最优。
+- 注意：此六臂批与既有七臂 E16 表处于不同联合 prompt 语境，绝对值不可混比；论文 §6.8 已注明“同批六臂复核”。
+
+### 13.2 逐题阈值谱（全图 70×163，m3/zh15）
+
+| 指标 | m3 | zh15 |
+|---|---:|---:|
+| 平均余弦区间 range / IQR | .234 / .058 | .283 / .071 |
+| 首次生效 τ 均值（首节点低于阈值） | .389 | .305 |
+| 全切 τ 均值（全部节点低于阈值） | .615（13 题在 .65 内未全切） | .570 |
+| 每题余弦间隙 >0.05 的断点数 / 最大间隙均值 | .03 / .0016 | .09 / .0054 |
+| τ=.45 生效题数（部分/全切） | 70 / 0 | 70 / 0 |
+| τ=.55 生效题数（部分/全切） | 70 / 2 | 70 / 22 |
+
+- 逐题生效区间明显随 embedding 平移（zh15 比 m3 早约 .08 进入有效区），解释绝对 τ 跨模型漂移；
+- 抽取造成的余弦簇/大空隙很弱（>0.05 间隙均值 <0.01），阶梯主要来自每跳候选集合的离散性与空跳终止，而非抽取聚簇。
+
+### 13.3 复核问题修复（同日）
+
+- 中文稿图号统一：新图改为 **图 6**，原双旋钮/目的通道/深度污染顺延为图 7/8/9，并同步所有正文引用；英文 LaTeX 仍自动编号，两侧一致；
+- §7.7 第（三）项改为真正未解方向“同预算质量：新目的表示或监督信号”，已完成 E16 结果移入背景并指向 §6.8/§7.4；
+- §4.3/§4.4/§7.3/§7.4 中英文明确：τ、δ 是按用户偏好调节的动态项，默认 0.30/0.10 只是当前语料/embedding 上的非极端常规基线；
+- 论文 §6.8/§8/附录 D 补绝对 τ 六臂 judge 与阈值谱；LaTeX 重新编译（34 页，无 undefined/overfull）；
+- `.zenodo.json`/docs README/eval README 标注“最新归档 v0.5.6（2026-12-15）/ 工作稿 v0.5.7（2026-12-25，未归档）”；
+- 上下文/judge meta 补充 `code`、`base_ctx_code/source_ctx_code`；中文稿图 6 的 PNG 纳入版本管理；`e16_fine_summary.json` 由 `eval/e16_fine_report.py` 可复现生成。

@@ -1,10 +1,10 @@
 # 评测复现说明
 
 本目录是论文 **Purpose-Driven Associative Retrieval: Building a User-Modeling Context from a
-Memory Graph**（v0.5.6，2026-12-15）的评测代码与归档产物。论文把评测对象定义为“系统喂给下游
+Memory Graph**（最新归档 v0.5.6，2026-12-15；工作稿 v0.5.7，2026-12-25，未归档）的评测代码与归档产物。论文把评测对象定义为“系统喂给下游
 模型的结构化记忆上下文块”，主指标是三个 LLM judge 的同题并排四维 1–5 分，检索侧指标只作机制诊断。
 
-> 当前稿：v0.5.6（2026-12-15），已归档。
+> 最新归档：v0.5.6（2026-12-15），已归档；工作稿：v0.5.7（2026-12-25，未归档）。
 > 预印本 v0.5.6 DOI [10.5281/zenodo.25227976](https://doi.org/10.5281/zenodo.25227976)
 > （concept DOI [10.5281/zenodo.24372784](https://doi.org/10.5281/zenodo.24372784)）；
 > 本仓库 v0.5.6 代码/数据 DOI [10.5281/zenodo.25228048](https://doi.org/10.5281/zenodo.25228048)
@@ -89,6 +89,7 @@ python -m eval.dim_report   # -> eval/outputs/dim_report.json
 | E15c 换 embedding | `EMBEDDING_MODEL=BAAI/bge-large-zh-v1.5 python -m eval.e3_par_vs_vector --vector-cache-key comprehensive_zh15 --out eval/outputs/e15c/context_e3_zh15_v2.json` → judge → stats | `outputs/e15c/stats_e3_zh15_v2.json` |
 | E16 阈值细网格 / 分位点 mc=1（无 judge 阶段） | `python -m eval.e16_fine_grid`（zh15：`EMBEDDING_MODEL=BAAI/bge-large-zh-v1.5` + `--vector-cache-key comprehensive_zh15`）→ `eval.e16_cross_embedding` → `eval.e16_filtered_analysis` → `eval.e16_percentile_sweep` → `python -m eval.plot_e16_fine` | `outputs/e16_fine/`（gitignored；脚本可重建；汇总见 `e16_fine_summary.json`） |
 | E16 分位点 mc=1 judge 与复核 | `python -m eval.e16_mc1_context` → `judge_comprehensive --relevance` → `stats_report`；等规模 `eval.e16_mc1_equal_size`；多用户 `eval.e16_multiuser_mc1` → `judge_multiuser`；zh15 加 `--model BAAI/bge-large-zh-v1.5 --vector-cache-key comprehensive_zh15 --cache eval/outputs/e16_fine/_query_cache_zh15.pkl --regen-base`；稳定性 `eval.e16_mc1_stability` | `outputs/e16_fine/context_e16_mc1*.json`、`judge_e16_mc1*.json`、`stats_e16_mc1*.json`、`multiuser_mc1_report.json`、`stability_e16_mc1.json` |
+| E16 绝对 τ 六臂 judge / 阈值谱 / 总汇 | `python -m eval.e16_abs_fine_context` → `judge_comprehensive --relevance` → `stats_report`；`python -m eval.e16_threshold_spectrum`；`python -m eval.e16_fine_report` | `outputs/e16_fine/context_e16_abs_fine.json`、`judge_e16_abs_fine_*.json`、`stats_e16_abs_fine.json`、`e16_threshold_behavior.json/.md`、`e16_fine_equivalence.json`、`e16_fine_summary.json` |
 | 0828 附录 D | `python -m eval.e0828_stress_rall` | `outputs/audit/0828_stress_rall.json` |
 | 论文图 1–3 | `python -m eval.make_figures` | `docs/paper/figs/` |
 

@@ -19,7 +19,6 @@
 ## 论文
 
 - [PAR 论文中文完整版](paper/PAR-paper-zh.md)：v0.5.6（2026-12-15），理论、实验与边界
-- [PAR 论文中文简版](paper/PAR-中文简版.md)：面向非专业读者的精简叙事
 - [PAR 论文 v0.5.6 PDF](paper/PAR-paper_v0.5.6_20261215.pdf)：当前稿；历史 PDF 见 `docs/paper/`
 - [LaTeX 源文件](paper/latex/main.tex)：论文排版源码
 - DOI：预印本 [10.5281/zenodo.25227976](https://doi.org/10.5281/zenodo.25227976) · 代码/数据 [10.5281/zenodo.25228048](https://doi.org/10.5281/zenodo.25228048)

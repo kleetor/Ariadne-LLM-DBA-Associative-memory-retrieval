@@ -19,7 +19,7 @@ Memory Graph**（v0.5.6，2026-12-15）的评测代码与归档产物。论文�
 > 仓库 [10.5281/zenodo.24781174](https://doi.org/10.5281/zenodo.24781174)；
 > v0.5.1 预印本 [10.5281/zenodo.24373015](https://doi.org/10.5281/zenodo.24373015)、
 > 仓库 [10.5281/zenodo.24373025](https://doi.org/10.5281/zenodo.24373025)。
-> 中文稿：[PAR-paper-zh.md](../docs/paper/PAR-paper-zh.md)；中文简版：[PAR-中文简版.md](../docs/paper/PAR-中文简版.md)。
+> 中文稿：[PAR-paper-zh.md](../docs/paper/PAR-paper-zh.md)。
 
 ## 1. 环境
 

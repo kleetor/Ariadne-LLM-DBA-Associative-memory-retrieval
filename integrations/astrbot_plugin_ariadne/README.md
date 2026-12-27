@@ -139,8 +139,8 @@ token 由插件在首次加载时生成并写入 `mcp.token`，视图里的片�
 - 鉴权直接复用 AstrBot Dashboard 登录态；插件再用自动生成并保存的 `mcp.token`（Bearer）访问容器内的面板服务；
 - 面板进程仍然只监听 `127.0.0.1:8765`，不对外暴露。
 
-> 面板 API 的 Bearer 鉴权需要 `ariadne-mcp-server >= 0.1.8`（`ARIADNE_MCP_TOKEN`）。
-> 0.1.8 已在 PyPI 发布，`uvx` 默认会取到它；0.1.7 已被 yank，0.1.6 及更早版本没有该鉴权。
+> 面板 API 的 Bearer 鉴权需要 `ariadne-mcp-server >= 0.1.8`（`ARIADNE_MCP_TOKEN`）；
+> 建议使用最新的 `>= 0.1.9`。0.1.9 已在 PyPI 发布，0.1.7 已被 yank，0.1.6 及更早版本没有该鉴权。
 
 ## 版本与升级
 
@@ -150,7 +150,7 @@ token 由插件在首次加载时生成并写入 `mcp.token`，视图里的片�
 
 ```bash
 # 固定版本
-ARIADNE_UVX_FROM=ariadne-mcp-server==0.1.8
+ARIADNE_UVX_FROM=ariadne-mcp-server==0.1.9
 
 # 或直接指向包含修复的 Git 提交
 ARIADNE_UVX_FROM=git+https://github.com/kleetor/Ariadne-LLM-DBA-Associative-memory-retrieval@<commit>

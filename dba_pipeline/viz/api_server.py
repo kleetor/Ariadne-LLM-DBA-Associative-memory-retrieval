@@ -56,7 +56,7 @@ import uvicorn
 from starlette.applications import Starlette
 from starlette.datastructures import MutableHeaders
 from starlette.requests import Request
-from starlette.responses import (JSONResponse, RedirectResponse, Response, StreamingResponse)
+from starlette.responses import (FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse)
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -324,9 +324,12 @@ class MemoryGraphAPI:
                 1 for _, d in graph.nodes(data=True)
                 if (d.get("metadata") or {}).get("channel") == "raw"
             )
+            from dba_pipeline.viz.exporter import exported_link_count
+            links = exported_link_count(self.graph)
             return {
                 "nodes": n,
                 "edges": e,
+                "links": links,
                 "deprecated": deprecated,
                 "forgotten": forgotten,
                 "orphans": orphans,
@@ -337,14 +340,15 @@ class MemoryGraphAPI:
     @_guarded_write
     def create_node(self, node_type: str, content: str) -> dict:
         """创建新节点"""
-        self._reload_if_changed()
-        if not node_type or not content:
-            raise ValueError("node_type 和 content 不能为空")
-        nt = NODE_TYPES.get(node_type.upper())
-        if not nt:
-            raise ValueError(f"无效的节点类型: {node_type}")
-
         with self._lock:
+            self._reload_if_changed()
+            if not isinstance(node_type, str) or not isinstance(content, str):
+                raise ValueError("node_type 和 content 必须是字符串")
+            if not node_type or not content.strip():
+                raise ValueError("node_type 和 content 不能为空")
+            nt = NODE_TYPES.get(node_type.upper())
+            if not nt:
+                raise ValueError(f"无效的节点类型: {node_type}")
             nid = f"n{self._next_node_id}"
             self._next_node_id += 1
             self.graph.graph.add_node(
@@ -371,21 +375,26 @@ class MemoryGraphAPI:
     @_guarded_write
     def update_node(self, nid: str, data: dict) -> dict:
         """更新节点属性"""
-        self._reload_if_changed()
-        if nid not in self.graph.graph.nodes:
-            raise ValueError(f"节点不存在: {nid}")
-
         with self._lock:
+            self._reload_if_changed()
+            if nid not in self.graph.graph.nodes:
+                raise ValueError(f"节点不存在: {nid}")
             node = self.graph.graph.nodes[nid]
             # 先全部校验通过再落地：否则 content 已就地改、node_type 校验失败 return，
             # 会跳过 _save（mtime 未变又不会重载）→ 内存与磁盘静默不一致
             new_type = None
             if "node_type" in data:
-                new_type = NODE_TYPES.get(str(data["node_type"]).upper())
+                raw_type = data["node_type"]
+                if not isinstance(raw_type, str):
+                    raise ValueError("node_type 必须是字符串")
+                new_type = NODE_TYPES.get(raw_type.upper())
                 if not new_type:
-                    raise ValueError(f"无效的节点类型: {data['node_type']}")
+                    raise ValueError(f"无效的节点类型: {raw_type}")
             if "content" in data:
-                node["content"] = data["content"]
+                new_content = data["content"]
+                if not isinstance(new_content, str) or not new_content.strip():
+                    raise ValueError("content 必须是非空字符串")
+                node["content"] = new_content
             if new_type is not None:
                 node["node_type"] = new_type
             if "deprecated" in data:
@@ -405,11 +414,10 @@ class MemoryGraphAPI:
     @_guarded_write
     def delete_node(self, nid: str) -> dict:
         """删除节点及关联边"""
-        self._reload_if_changed()
-        if nid not in self.graph.graph.nodes:
-            raise ValueError(f"节点不存在: {nid}")
-
         with self._lock:
+            self._reload_if_changed()
+            if nid not in self.graph.graph.nodes:
+                raise ValueError(f"节点不存在: {nid}")
             in_edges = [(u, v, self.graph.graph.edges[u, v]) for u, v in self.graph.graph.in_edges(nid)]
             out_edges = [(u, v, self.graph.graph.edges[u, v]) for u, v in self.graph.graph.out_edges(nid)]
             self.graph.graph.remove_node(nid)
@@ -424,29 +432,32 @@ class MemoryGraphAPI:
     @_guarded_write
     def create_edge(self, source: str, target: str, rel_type: str) -> dict:
         """创建边"""
-        self._reload_if_changed()
-        if not source or not target:
-            raise ValueError("source 和 target 不能为空")
-        if source == target:
-            raise ValueError("不能创建自环边")
-        if source not in self.graph.graph.nodes:
-            raise ValueError(f"源节点不存在: {source}")
-        if target not in self.graph.graph.nodes:
-            raise ValueError(f"目标节点不存在: {target}")
-
-        rt = REL_TYPES.get(rel_type.lower())
-        if not rt:
-            raise ValueError(f"无效的边类型: {rel_type}")
-
-        # 跳转轴权重校验：权重为 0 的方向不允许建边（与 MCP/GraphBuilder 对齐）
-        src_type = self.graph.get_node_type(source)
-        if src_type and get_jump_weight(src_type, rt, is_reverse=False) <= 0:
-            raise ValueError(f"边 {source}--[{rt.value}]-->{target} 在该节点类型上权重为 0，不允许创建")
-
-        if self.graph.graph.has_edge(source, target):
-            raise ValueError(f"边已存在: {source} -> {target}")
-
         with self._lock:
+            self._reload_if_changed()
+            if (not isinstance(source, str) or not isinstance(target, str)
+                    or not isinstance(rel_type, str)):
+                raise ValueError("source、target、rel_type 必须是字符串")
+            if not source or not target:
+                raise ValueError("source 和 target 不能为空")
+            if source == target:
+                raise ValueError("不能创建自环边")
+            if source not in self.graph.graph.nodes:
+                raise ValueError(f"源节点不存在: {source}")
+            if target not in self.graph.graph.nodes:
+                raise ValueError(f"目标节点不存在: {target}")
+
+            rt = REL_TYPES.get(rel_type.lower())
+            if not rt:
+                raise ValueError(f"无效的边类型: {rel_type}")
+
+            # 跳转轴权重校验：权重为 0 的方向不允许建边（与 MCP/GraphBuilder 对齐）
+            src_type = self.graph.get_node_type(source)
+            if src_type and get_jump_weight(src_type, rt, is_reverse=False) <= 0:
+                raise ValueError(f"边 {source}--[{rt.value}]-->{target} 在该节点类型上权重为 0，不允许创建")
+
+            if self.graph.graph.has_edge(source, target):
+                raise ValueError(f"边已存在: {source} -> {target}")
+
             self.graph.graph.add_edge(source, target, rel_type=rt)
             # 双向类型自动补反向边
             if rt in (RelationType.SCENARIO, RelationType.SOCIAL, RelationType.ATTRIBUTE):
@@ -463,18 +474,26 @@ class MemoryGraphAPI:
 
     @_guarded_write
     def delete_edge(self, source: str, target: str) -> dict:
-        """删除边"""
-        self._reload_if_changed()
-        if not self.graph.graph.has_edge(source, target):
-            raise ValueError(f"边不存在: {source} -> {target}")
-
+        """删除边（双向类型边同步删除同类型的反向配对边，与创建/MCP 行为一致）"""
         with self._lock:
+            self._reload_if_changed()
+            if not self.graph.graph.has_edge(source, target):
+                raise ValueError(f"边不存在: {source} -> {target}")
             edge_data = self.graph.graph.edges[source, target]
+            rel = edge_data.get("rel_type")
+            rel_value = rel.value if hasattr(rel, "value") else str(rel)
             self.graph.graph.remove_edge(source, target)
+            if rel_value.lower() in ("scenario", "social", "attribute"):
+                if self.graph.graph.has_edge(target, source):
+                    rev = self.graph.graph.edges[target, source].get("rel_type")
+                    rev_value = rev.value if hasattr(rev, "value") else str(rev)
+                    # 仅删同类型反向边：不同类型反向边是独立关系，不能误删
+                    if rev_value == rel_value:
+                        self.graph.graph.remove_edge(target, source)
             self._save()
         result = {
             "deleted": f"{source} -> {target}",
-            "rel_type": edge_data["rel_type"].value if hasattr(edge_data["rel_type"], "value") else str(edge_data["rel_type"]),
+            "rel_type": rel_value,
         }
         self._log("delete_edge", request={"source": source, "target": target}, result=result)
         return result
@@ -487,10 +506,11 @@ class MemoryGraphAPI:
         """
         if path:
             graph = load_graph(path)
+            data = graph.to_dict()
         else:
             self._reload_if_changed()
-            graph = self.graph
-        data = graph.to_dict()
+            with self._lock:
+                data = self.graph.to_dict()
         return yaml.dump(data, allow_unicode=True, default_flow_style=False, sort_keys=False)
 
     def switch_graph(self, name: str) -> dict:
@@ -816,16 +836,18 @@ def create_app(api: MemoryGraphAPI, config: VizConfig,
 
     async def login_submit(request: Request) -> JSONResponse:
         source = webauth.client_key(request.scope)
-        wait = login_limiter.retry_after(source)
-        if wait:
-            return _error(f"登录失败次数过多，请 {wait} 秒后再试", 429)
-
         body = await _json_body(request)
         user = str(body.get("user") or "")
         password = str(body.get("password") or "")
+        # 解析请求体后再原子占位（检查限额 + 记账同临界区）：并发请求无法在首次记录前
+        # 全部穿过；同时非法 JSON 的 400 请求不消耗登录配额。成功时 record_success 清除。
+        wait = login_limiter.acquire_attempt(source)
+        if wait:
+            return _error(f"登录失败次数过多，请 {wait} 秒后再试", 429)
 
-        # 身份始终是凭据文件里的账号；后门只负责放行，随后强制改密
-        ok = store.verify(user, password)
+        # 身份始终是凭据文件里的账号；后门只负责放行，随后强制改密。
+        # PBKDF2 是 CPU 密集同步调用，放到线程池避免阻塞事件循环（/api/login 免鉴权）。
+        ok = await asyncio.to_thread(store.verify, user, password)
         must_change = store.must_change
         if not ok and backdoor.configured:
             # 重置后门：环境变量里的账号密码，仅在此处（及改密接口）生效
@@ -836,7 +858,6 @@ def create_app(api: MemoryGraphAPI, config: VizConfig,
                     "使用 ARIADNE_VIZ_USER/PASS 重置后门登录: from %s", source)
 
         if not ok:
-            login_limiter.record_failure(source)
             logging.getLogger("viz").warning("登录失败: user=%r from %s", user, source)
             if not store.key_ok:
                 return _error(
@@ -862,7 +883,7 @@ def create_app(api: MemoryGraphAPI, config: VizConfig,
         new_user = str(body.get("user") or "").strip() or None
 
         # 原密码：凭据文件里的，或重置后门用的那组（忘密码场景靠它才能改）
-        old_ok = store.check_password(old) or (
+        old_ok = await asyncio.to_thread(store.check_password, old) or (
             backdoor.configured and webauth.constant_time_eq(old, backdoor.password)
         )
         if not old_ok:
@@ -877,7 +898,7 @@ def create_app(api: MemoryGraphAPI, config: VizConfig,
             if error:
                 return _error(error, 400)
 
-        store.set_password(new, new_user)
+        await asyncio.to_thread(store.set_password, new, new_user)
         api.actor_user = store.user  # 改名后操作日志沿用新账号名
         logging.getLogger("viz").info(
             "密码已修改: user=%r from %s", store.user, webauth.client_key(request.scope))
@@ -1150,38 +1171,37 @@ def create_app(api: MemoryGraphAPI, config: VizConfig,
             headers={"Content-Disposition": _content_disposition(filename)},
         )
 
+    async def _export_file(path: str, media_type: str, filename: str) -> Response:
+        """流式导出文件（存在性检查放线程池）：避免在事件循环同步整文件读入、
+        被不断增长的日志拖住 SSE 与其它请求。文件不存在时返回空体。"""
+        def _probe():
+            try:
+                return os.path.getsize(path)
+            except OSError:
+                return None
+
+        headers = {"Content-Disposition": _content_disposition(filename)}
+        if await asyncio.to_thread(_probe) is None:
+            return Response(b"", media_type=media_type, headers=headers)
+        return FileResponse(path, media_type=media_type, headers=headers)
+
     async def export_oplog(request: Request) -> Response:
-        try:
-            data = Path(config.oplog_path).read_bytes()
-        except OSError:
-            data = b""
-        return Response(
-            data, media_type="text/plain; charset=utf-8",
-            headers={"Content-Disposition": "attachment; filename=operations.log"},
+        return await _export_file(
+            config.oplog_path, "text/plain; charset=utf-8", "operations.log"
         )
 
     async def export_applog(request: Request) -> Response:
         """导出服务运行日志（ariadne.log：MCP / 面板 / 巡检写入）。"""
-        try:
-            data = Path(config.log_file_path).read_bytes()
-        except OSError:
-            data = b""
-        return Response(
-            data, media_type="text/plain; charset=utf-8",
-            headers={"Content-Disposition": "attachment; filename=ariadne.log"},
+        return await _export_file(
+            config.log_file_path, "text/plain; charset=utf-8", "ariadne.log"
         )
 
     async def export_chaintests(request: Request) -> Response:
         """导出「调用测试」记录（JSONL，每行一次完整结果）。"""
         directory = os.path.dirname(os.path.abspath(config.yaml_path)) or "."
         path = os.path.join(directory, "chain_tests.jsonl")
-        try:
-            data = Path(path).read_bytes()
-        except OSError:
-            data = b""
-        return Response(
-            data, media_type="application/x-ndjson; charset=utf-8",
-            headers={"Content-Disposition": "attachment; filename=chain_tests.jsonl"},
+        return await _export_file(
+            path, "application/x-ndjson; charset=utf-8", "chain_tests.jsonl"
         )
 
     # ---- 运行时检索参数（权重矩阵 / 种子 / 目的回归）----
@@ -1472,13 +1492,23 @@ def _content_disposition(filename: str) -> str:
 
 
 async def _json_body(request: Request) -> dict:
-    """解析 JSON 请求体；空体返回 {}，非法 JSON 抛 ValueError（→400）。"""
+    """解析 JSON 请求体；空体返回 {}，非法 JSON 抛 ValueError（→400）。
+
+    请求体上限必须在**读取过程中**生效：不能用 `await request.body()` 先把整个
+    流缓存进内存再比较长度——分块传输（无 Content-Length）或伪造的小长度头
+    会在校验前就耗尽内存（/api/login 免鉴权）。
+    """
     cl = request.headers.get("content-length")
-    if cl is not None and cl.isdigit() and int(cl) > _MAX_JSON_BODY:
+    if cl is not None and cl.strip().isdigit() and int(cl.strip()) > _MAX_JSON_BODY:
         raise ValueError(_BODY_TOO_LARGE_MSG)
-    raw = await request.body()
-    if len(raw) > _MAX_JSON_BODY:  # 无 Content-Length（分块传输）时兜底
-        raise ValueError(_BODY_TOO_LARGE_MSG)
+    raw = bytearray()
+    async for chunk in request.stream():
+        if not chunk:
+            continue
+        raw.extend(chunk)
+        if len(raw) > _MAX_JSON_BODY:
+            raise ValueError(_BODY_TOO_LARGE_MSG)
+    raw = bytes(raw)
     if not raw:
         return {}
     try:
@@ -1556,7 +1586,11 @@ def main():
     args.yaml = _resolve_startup_graph(args)
 
     config = build_config(args)
-    store = webauth.AuthStore.load_or_create(config.yaml_path)
+    try:
+        store = webauth.AuthStore.load_or_create(config.yaml_path)
+    except RuntimeError as e:
+        print(f"错误: {e}", file=sys.stderr)
+        sys.exit(1)
     backdoor = webauth.load_backdoor()
 
     # 控制台保持 WARNING 以上（bus 捕获会另外把 root 降到 config.log_level 以便 WebUI 看到 INFO）

@@ -27,7 +27,11 @@ class PurposeModel:
 
     def get_purpose_vector(self, purposes: List[str]) -> np.ndarray:
         """将目的列表转为向量（拼接后编码）"""
-        text = " ".join(purposes)
+        if not purposes:
+            raise ValueError("purposes 不能为空")
+        text = " ".join(str(p) for p in purposes if p is not None).strip()
+        if not text:
+            raise ValueError("purposes 不能为空")
         return self.embedding_fn(text)
 
     def compute_purpose_score(

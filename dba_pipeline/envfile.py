@@ -55,10 +55,31 @@ def _parse_value(raw: str) -> str:
     """解析等号右侧：去引号、去行尾注释。
 
     只有「前面是空白」的 ``#`` 才算注释起点，因此 ``sk-a#b`` 这种值不会被截断。
+    引号包裹的值支持后面再跟行尾注释（``KEY="abc"  # note``）以及双引号内转义；
+    旧实现遇到带注释的引号值会保留两侧引号。
     """
     value = raw.strip()
-    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
-        return value[1:-1]
+    if not value:
+        return ""
+    if value[0] in ("'", '"'):
+        quote = value[0]
+        out = []
+        i, n = 1, len(value)
+        while i < n:
+            ch = value[i]
+            # 双引号内只把 \" 与 \\ 当转义；其它反斜杠原样保留
+            # （否则 Windows 路径如 "C:\Users\demo" 会被吞成 C:Usersdemo）
+            if quote == '"' and ch == "\\" and i + 1 < n and value[i + 1] in (quote, "\\"):
+                out.append(value[i + 1])
+                i += 2
+                continue
+            if ch == quote:
+                rest = value[i + 1:].strip()
+                if not rest or rest.startswith("#"):
+                    return "".join(out)
+                break  # 引号后跟非法尾巴：回退按普通值处理
+            out.append(ch)
+            i += 1
     for i, ch in enumerate(value):
         if ch == "#" and i > 0 and value[i - 1].isspace():
             return value[:i].strip()

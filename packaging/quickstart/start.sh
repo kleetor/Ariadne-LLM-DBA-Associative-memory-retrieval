@@ -43,14 +43,28 @@ echo "[quickstart] panel : http://127.0.0.1:${VIZ_PORT}"
 echo "[quickstart] mcp   : http://127.0.0.1:${MCP_PORT}/sse"
 echo "[quickstart] graph : ${YAML_PATH}"
 
-uvx --from "$UVX_FROM" ariadne-api --yaml "$YAML_PATH" --host 127.0.0.1 --port "$VIZ_PORT" &
-API_PID=$!
+# 递归终止进程树：uvx 是包装启动器，真正服务在其子进程中（POSIX 下用 ps 找子孙 pid）。
+# 只用位置参数 $1（不落全局变量）：递归调用不会覆盖父层待杀的 pid。
+kill_tree() {
+  [ -n "$1" ] || return 0
+  for _c in $(ps -eo pid=,ppid= 2>/dev/null | awk -v p="$1" '$2 == p {print $1}'); do
+    kill_tree "$_c"
+  done
+  kill "$1" 2>/dev/null || true
+}
+
+API_PID=""
+MCP_PID=""
 
 cleanup() {
-  if kill -0 "$API_PID" 2>/dev/null; then
-    kill "$API_PID" 2>/dev/null || true
-  fi
+  kill_tree "$API_PID"
+  kill_tree "$MCP_PID"
 }
 trap cleanup INT TERM EXIT
 
-uvx --from "$UVX_FROM" ariadne-mcp --yaml "$YAML_PATH" --sse --host 127.0.0.1 --port "$MCP_PORT"
+uvx --from "$UVX_FROM" ariadne-api --yaml "$YAML_PATH" --host 127.0.0.1 --port "$VIZ_PORT" &
+API_PID=$!
+uvx --from "$UVX_FROM" ariadne-mcp --yaml "$YAML_PATH" --sse --host 127.0.0.1 --port "$MCP_PORT" &
+MCP_PID=$!
+
+wait "$MCP_PID"

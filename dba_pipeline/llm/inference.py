@@ -776,6 +776,9 @@ class InferenceEngine:
             logger.warning("溯源核对 JSON 解析失败（响应长度 %d）", len(raw))
             return {"error": "JSON 解析失败"}
 
+        if not isinstance(data, dict):
+            logger.warning("溯源核对 JSON 非对象（类型 %s）", type(data).__name__)
+            return {"error": f"响应不是 JSON 对象（{type(data).__name__}）"}
         out = {}
         for key in ("unsupported", "missing", "granularity"):
             items = data.get(key)

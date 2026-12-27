@@ -245,7 +245,10 @@
     try {
       const metrics = await A.api.getMetrics();
       const g = metrics.graph || {};
-      if (g.nodes !== data.nodes.length || g.edges !== data.links.length) {
+      // 后端导出的 links 已对双向边去重，轮询必须用导出口径的边数（links）比较；
+      // 没有该字段时退回原始 edges 兼容旧后端。
+      const serverLinks = typeof g.links === 'number' ? g.links : g.edges;
+      if (g.nodes !== data.nodes.length || serverLinks !== data.links.length) {
         await reloadGraph(selectedId);
       }
     } catch (e) { /* 静默：下一轮重试 */ }

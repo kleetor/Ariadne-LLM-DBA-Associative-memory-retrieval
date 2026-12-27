@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import copy
 import logging
+import math
 import os
 import tempfile
 from typing import Dict
@@ -165,6 +166,8 @@ def merge(base: dict, patch: dict) -> dict:
 
 def normalize(params: dict) -> dict:
     """校验并规整参数；非法值抛 ValueError（面板会转成 400 并给出中文提示）"""
+    if params is not None and not isinstance(params, dict):
+        raise ValueError("参数必须是对象")
     merged = merge(default_params(), params or {})
     spec = {
         k: (group, kind, lo, hi)
@@ -179,11 +182,16 @@ def normalize(params: dict) -> dict:
         section = merged.get(group)
         if not isinstance(section, dict):
             raise ValueError(f"参数分组 {group} 必须是对象")
-        # 只认登记过的键：否则参数名写错会被静默写进文件，运行时又读不到
-        unknown_keys = [key for key in section if key not in spec]
+        # 只认登记过的键，且键必须属于当前分组：否则参数名写错/放错组会被静默写进文件，
+        # 运行时又读不到（如把 scoring 键写进 retrieval 会通过校验却完全不生效）
+        unknown_keys = [
+            key for key in section
+            if key not in spec or spec[key][0] != group
+        ]
         if unknown_keys:
             raise ValueError(
-                f"参数分组 {group} 中存在未定义的参数: {', '.join(sorted(unknown_keys))}"
+                f"参数分组 {group} 中存在未定义或不属于该分组的参数: "
+                f"{', '.join(sorted(unknown_keys))}"
             )
         for key, (_group, kind, lo, hi) in spec.items():
             if key not in section:
@@ -193,10 +201,12 @@ def normalize(params: dict) -> dict:
                 raise ValueError(f"参数 {key} 必须是{'整数' if kind == 'int' else '数值'}")
             try:
                 value = int(raw) if kind == "int" else float(raw)
-            except (TypeError, ValueError):
+                if kind == "int" and float(raw) != value:
+                    raise ValueError(f"参数 {key} 必须是整数")
+            except (TypeError, ValueError, OverflowError):
                 raise ValueError(f"参数 {key} 必须是{'整数' if kind == 'int' else '数值'}")
-            if kind == "int" and float(raw) != value:
-                raise ValueError(f"参数 {key} 必须是整数")
+            if kind != "int" and not math.isfinite(value):
+                raise ValueError(f"参数 {key} 必须是有限数值")
             if value < lo or value > hi:
                 raise ValueError(f"参数 {key} 超出允许范围 [{lo}, {hi}]")
             section[key] = value
@@ -220,10 +230,10 @@ def normalize(params: dict) -> dict:
                 raise ValueError(f"{node_type}.{rel} 需要 [正向, 反向] 两个数值")
             try:
                 fwd, rev = float(pair[0]), float(pair[1])
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 raise ValueError(f"{node_type}.{rel} 的权重必须是数值")
             for name, value in (("正向", fwd), ("反向", rev)):
-                if value < 0.0 or value > 1.0:
+                if not math.isfinite(value) or value < 0.0 or value > 1.0:
                     raise ValueError(f"{node_type}.{rel} 的{name}权重需在 [0, 1] 之间")
             rels[rel] = [fwd, rev]
     return merged
@@ -276,6 +286,24 @@ def save(path: str, params: dict) -> dict:
     return clean
 
 
+def _load_for_update(path: str) -> dict:
+    """读取“读-改-写”的基版本：缺失时用默认值；**存在但损坏/非法时抛错**。
+
+    不能用 `load()`：它会把损坏文件静默回退为默认值，随后 update 再把
+    “默认值 + 本次补丁”写回磁盘，用户其余已调参数（权重、阈值）全部丢失。
+    """
+    if not path or not os.path.exists(path):
+        return default_params()
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            raw = yaml.safe_load(f) or {}
+    except (OSError, yaml.YAMLError) as e:
+        raise ValueError(f"参数文件读取/解析失败: {e}") from e
+    if not isinstance(raw, dict):
+        raise ValueError("参数文件顶层必须是对象")
+    return normalize(raw)
+
+
 def update(path: str, patch: dict) -> dict:
     """在跨进程文件锁内完成「读取 → 深合并补丁 → 校验 → 原子写」。
 
@@ -283,7 +311,7 @@ def update(path: str, patch: dict) -> dict:
     也各自基于**锁内读到的最新版本**合并，不会互相覆盖（避免丢失更新）。
     """
     with filelock.FileLock(filelock.lock_path_for(path)).hold():
-        merged = normalize(merge(load(path), patch or {}))
+        merged = normalize(merge(_load_for_update(path), patch or {}))
         _write_atomic(path, merged)
     return merged
 

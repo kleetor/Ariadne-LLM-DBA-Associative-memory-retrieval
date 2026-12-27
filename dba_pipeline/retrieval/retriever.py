@@ -213,6 +213,8 @@ def _anchor_acceptable_periods(anchor_text: str):
     """
     t = anchor_text or ""
     lit = _period_literals(t)
+    # 人生阶段词按学段同族展开（「大学」锚点应接受「大二」等），与查询侧口径一致
+    lit |= set(_era_acceptable(_era_periods(t)))
     for _, anchors in _fuzzy_periods(t):
         lit |= set(anchors)
     return lit or None
@@ -629,7 +631,16 @@ class PurposeDrivenRetriever:
             purpose_info = {"status": "injected", "purposes": list(purpose)}
         else:
             purpose_info = self.inference.infer_purpose(query)
-        purposes = purpose_info.get("purposes", [])
+        raw_purposes = purpose_info.get("purposes", []) if isinstance(purpose_info, dict) else []
+        if isinstance(raw_purposes, (list, tuple)):
+            purposes = [str(p).strip() for p in raw_purposes
+                        if isinstance(p, str) and p.strip()]
+        else:
+            purposes = []
+        if not purposes:
+            # 目的推断返回空/非法（或注入空列表）：按无目的通道处理（与 purpose_blind
+            # 同语义），不嵌入空串、不用零向量参与打分/过滤，避免后续扩展全被阈值滤掉。
+            purpose_blind = True
         emit_stage(on_stage, "intent_done", purpose=purpose_info)
         purpose_vec = None if purpose_blind else self.purpose_model.get_purpose_vector(purposes)
         # 结构化帧：None 时整条链路与改造前逐字一致（目的只走文本嵌入这一路）
@@ -717,9 +728,11 @@ class PurposeDrivenRetriever:
         for hop in range(1, max_hops + 1):
             # 跳转轴扩展（含可选 PathTracker 动态权重 + 边来源追踪）
             expanded = self.graph.expand_with_trace(current_ids, path_tracker=self.path_tracker)
-            # 跨跳去重：剔除历史已访问节点，避免重复扩展、重复计分（mu 正是寻峰依据）
+            # 跨跳去重：剔除历史已访问节点，避免重复扩展、重复计分（mu 正是寻峰依据）。
+            # visited 只在节点**真正进入下一跳前沿**后才更新（见下方 current_ids 处）：
+            # 本跳被活跃/目的阈值过滤掉的候选不能被永久标记已访问，否则后续跳经另一条边
+            # 再次可达时会被错误剔除。
             expanded = {mid: tr for mid, tr in expanded.items() if mid not in visited}
-            visited.update(expanded.keys())
 
             # 记录路径激活（供 PathTracker 分析）
             if self.path_tracker is not None:
@@ -771,6 +784,7 @@ class PurposeDrivenRetriever:
             if purpose_blind:
                 hop_threshold = 0.0
             elif (self.purpose_filter_percentile > 0
+                  and candidate_scores.size > 0
                   and candidate_scores.size >= self.purpose_filter_min_candidates):
                 # 分位点模式（T2）：阈值 = 本跳候选的 q 分位；floor 保留弃权能力。
                 pct_thr = float(np.percentile(candidate_scores, self.purpose_filter_percentile))
@@ -882,6 +896,8 @@ class PurposeDrivenRetriever:
             ]
             if expand_k:
                 current_ids = current_ids[:expand_k]
+            # 进入下一跳前沿的节点才算“已访问”
+            visited.update(current_ids)
 
 
         else:

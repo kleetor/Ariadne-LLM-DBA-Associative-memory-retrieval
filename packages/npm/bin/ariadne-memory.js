@@ -14,6 +14,25 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+function killProcessTree(child, signal = 'SIGTERM') {
+  // 跨平台终止 uvx 及其派生的真实服务子进程（只杀 uvx 本体在 Windows 下会留下孤儿进程）
+  if (!child || child.killed) return
+  if (process.platform === 'win32') {
+    try {
+      spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+    } catch {
+      // 忽略：进程可能已退出
+    }
+    return
+  }
+  try {
+    // POSIX 下 detached 启动后子进程为进程组长，向 -pid 发信号终止整组
+    process.kill(-child.pid, signal)
+  } catch {
+    try { child.kill(signal) } catch { /* 忽略：进程可能已退出 */ }
+  }
+}
+
 const here = dirname(fileURLToPath(import.meta.url))
 const pkg = JSON.parse(readFileSync(join(here, '..', 'package.json'), 'utf8'))
 const UVX_FROM = process.env.ARIADNE_UVX_FROM || 'ariadne-mcp-server'
@@ -84,13 +103,14 @@ if (probe.error || probe.status !== 0) {
 
 if (command === 'start') {
   const children = plan.map((step) =>
-    spawn('uvx', uvxArgs(step), { stdio: 'inherit' }),
+    spawn('uvx', uvxArgs(step), {
+      stdio: 'inherit',
+      detached: process.platform !== 'win32',
+    }),
   )
 
   const stop = () => {
-    for (const child of children) {
-      if (!child.killed) child.kill('SIGTERM')
-    }
+    for (const child of children) killProcessTree(child, 'SIGTERM')
   }
 
   process.on('SIGINT', () => {
@@ -112,6 +132,17 @@ if (command === 'start') {
     if (code && code !== 0) console.error(`[ariadne] panel exited with code ${code}`)
   })
 } else {
-  const child = spawn('uvx', uvxArgs(plan[0]), { stdio: 'inherit' })
+  const child = spawn('uvx', uvxArgs(plan[0]), {
+    stdio: 'inherit',
+    detached: process.platform !== 'win32',
+  })
+  process.on('SIGINT', () => {
+    killProcessTree(child, 'SIGINT')
+    process.exit(130)
+  })
+  process.on('SIGTERM', () => {
+    killProcessTree(child, 'SIGTERM')
+    process.exit(143)
+  })
   child.on('exit', (code) => process.exit(code ?? 0))
 }

@@ -52,9 +52,10 @@ class CharBucket:
 
     # ---- 自适应 ----
     def note_429(self) -> None:
-        """遇 429：速率减半（下限 2000 字符/分）。"""
+        """遇 429：速率减半；下限随配置上限缩放，结果绝不超过 ceiling。"""
         with self._lock:
-            self._cap = max(2000.0, self._cap * 0.5)
+            floor = min(2000.0, self._ceiling * 0.5)
+            self._cap = max(floor, min(self._ceiling, self._cap * 0.5))
             self.rate_cuts += 1
             cap = self._cap
         logger.warning("节流[%s]: 遇 429，速率降至 %.0f 字符/分", self.name, cap)

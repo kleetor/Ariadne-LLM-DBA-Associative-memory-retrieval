@@ -44,18 +44,27 @@ class FileLock:
     # ---- 获取/释放 ----
 
     def acquire(self, timeout: float = None) -> None:
-        self._local.acquire()
+        limit = self.timeout if timeout is None else timeout
+        started = time.monotonic()
+        # 进程内互斥也必须支持超时：同进程另一线程持锁时，无超时的
+        # `self._local.acquire()` 会无限阻塞，使 timeout 形同虚设。
+        if limit is None:
+            self._local.acquire()
+        elif not self._local.acquire(timeout=max(0.0, float(limit))):
+            raise TimeoutError(f"获取锁超时（{limit:.0f}s）: {self.path}")
         if self._depth > 0:          # 同线程重入：只计数
             self._depth += 1
             return
-        limit = self.timeout if timeout is None else timeout
+        remaining = None if limit is None else max(
+            0.0, float(limit) - (time.monotonic() - started)
+        )
         try:
             fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o644)
         except OSError:
             self._local.release()
             raise
 
-        deadline = time.monotonic() + limit
+        deadline = None if remaining is None else time.monotonic() + remaining
         while True:
             try:
                 self._try_lock(fd)
@@ -67,7 +76,7 @@ class FileLock:
                     os.close(fd)
                     self._local.release()
                     raise
-                if time.monotonic() >= deadline:
+                if deadline is not None and time.monotonic() >= deadline:
                     os.close(fd)
                     self._local.release()
                     raise TimeoutError(f"获取文件锁超时（{limit:.0f}s）: {self.path}")

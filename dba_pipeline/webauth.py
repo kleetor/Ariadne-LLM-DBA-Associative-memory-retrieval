@@ -198,7 +198,12 @@ class AuthStore:
 
     @classmethod
     def load_or_create(cls, yaml_path: Optional[str] = None, notice: bool = True) -> "AuthStore":
-        """加载凭据；文件不存在（或损坏）时用默认账号初始化并提醒。"""
+        """加载凭据；文件不存在时用默认账号初始化并提醒。
+
+        文件存在但损坏/不可读时 **fail-closed**：抛 RuntimeError 并拒绝启动，
+        绝不自动回退到公开的默认口令（否则任何能访问面板的人都能用默认密码
+        登录并改密接管）。需要重置时由管理员手动备份并删除该文件后再启动。
+        """
         path = auth_path_for(yaml_path)
         try:
             record = _read_record(path)
@@ -209,18 +214,12 @@ class AuthStore:
                 _print_default_notice(store)
             return store
         except (OSError, ValueError) as e:
-            store = cls._default(path)
-            broken = path + ".broken"
-            try:
-                os.replace(path, broken)
-            except OSError:
-                broken = "（备份失败）"
-            store.save()
-            if notice:
-                print(f"警告: 凭据文件 {path} 无法读取（{e}），"
-                      f"已备份为 {broken} 并恢复默认账号", file=sys.stderr)
-                _print_default_notice(store)
-            return store
+            raise RuntimeError(
+                f"凭据文件 {path} 损坏或无法读取（{e}）。"
+                "为避免回退到公开默认账号，已拒绝自动重置并中止启动。"
+                "请恢复备份的凭据文件；若确认要重新初始化，"
+                "手动备份后删除该文件再启动（届时会要求立即改密）。"
+            ) from e
         store = cls(path=path, user=record["user"], salt=record["salt"],
                     password_hash=record["hash"], iterations=record["iterations"],
                     key_id=record["key_id"], must_change=record["must_change"],
@@ -469,6 +468,21 @@ class LoginRateLimiter:
             if len(recent) < self.max_failures:
                 return 0
             return max(1, int(self.window - (now - recent[0])))
+
+    def acquire_attempt(self, key: str) -> int:
+        """原子占位一次登录尝试（check 与记账同一临界区，避免并发穿透）。
+
+        未超限时立即登记本次尝试并返回 0（成功登录再 record_success 清除；
+        失败无需重复 record_failure）；超限时返回需等待的秒数。
+        """
+        now = time.time()
+        with self._lock:
+            recent = self._prune(key, now)
+            if len(recent) >= self.max_failures:
+                return max(1, int(self.window - (now - recent[0])))
+            recent.append(now)
+            self._failures[key] = recent
+            return 0
 
     def record_failure(self, key: str) -> None:
         now = time.time()

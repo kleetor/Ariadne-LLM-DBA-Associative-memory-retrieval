@@ -30,8 +30,8 @@ class _WriteTransaction:
         self._created_nodes: List[str] = []
         # 创建过的边 (from, to, rel_type)
         self._created_edges: List[Tuple[str, str]] = []
-        # 被更新节点的旧内容 {node_id: old_content}
-        self._updated_nodes: Dict[str, str] = {}
+        # 被更新节点的旧字段快照 {node_id: {"content", "evidence", "source_ref"}}
+        self._updated_nodes: Dict[str, Dict] = {}
         # 被修正类型节点的旧类型 {node_id: old_node_type}
         self._fixed_types: Dict[str, NodeType] = {}
         # 被废弃节点的旧废弃标记 {node_id: old_deprecated}
@@ -49,9 +49,14 @@ class _WriteTransaction:
     def track_create_edge(self, from_id: str, to_id: str):
         self._created_edges.append((from_id, to_id))
 
-    def track_update_node(self, node_id: str, old_content: str):
+    def track_update_node(self, node_id: str, old_content: str,
+                          old_evidence=None, old_source_ref=None):
         if node_id not in self._updated_nodes:
-            self._updated_nodes[node_id] = old_content
+            self._updated_nodes[node_id] = {
+                "content": old_content,
+                "evidence": old_evidence,
+                "source_ref": old_source_ref,
+            }
 
     def track_fix_type(self, node_id: str, old_type: NodeType):
         if node_id not in self._fixed_types:
@@ -75,9 +80,18 @@ class _WriteTransaction:
         for node_id in self._created_nodes:
             if node_id in builder.graph.graph:
                 builder.graph.graph.remove_node(node_id)
-        for node_id, old_content in self._updated_nodes.items():
+        for node_id, old in self._updated_nodes.items():
             if node_id in builder.graph.graph:
-                builder.graph.graph.nodes[node_id]["content"] = old_content
+                nd = builder.graph.graph.nodes[node_id]
+                nd["content"] = old["content"]
+                if old.get("evidence") is None:
+                    nd.pop("evidence", None)
+                else:
+                    nd["evidence"] = old["evidence"]
+                if old.get("source_ref") is None:
+                    nd.pop("source_ref", None)
+                else:
+                    nd["source_ref"] = old["source_ref"]
         for node_id, old_type in self._fixed_types.items():
             if node_id in builder.graph.graph:
                 builder.graph.graph.nodes[node_id]["node_type"] = old_type
@@ -99,7 +113,8 @@ class _WriteTransaction:
                     vs.remove_memories(list(self._created_nodes))
                 if self._updated_nodes:
                     vs.update_memories(
-                        list(self._updated_nodes), list(self._updated_nodes.values())
+                        list(self._updated_nodes),
+                        [old["content"] for old in self._updated_nodes.values()],
                     )
             except Exception as e:  # 向量回滚失败不应掩盖原始错误
                 logger.warning("事务回滚同步向量库失败: %s", e)
@@ -227,6 +242,11 @@ class GraphBuilder:
         # 节点操作
         id_mapping = {}  # LLM 临时 ID → 图谱全局 ID
         for op in node_ops or []:
+            if not isinstance(op, dict):
+                # 畸形条目只跳过自身，不能落进 except Exception 触发整批回滚
+                skipped.append({"op": op, "reason": "节点操作必须是对象"})
+                self.stats["ops_skipped"] += 1
+                continue
             try:
                 result = self._apply_node_op(op, id_mapping, txn)
                 if result:
@@ -372,7 +392,9 @@ class GraphBuilder:
             raise ValueError(f"节点 {target_id} 不存在，无法更新")
 
         old_content = node["content"]
-        txn.track_update_node(target_id, old_content)
+        txn.track_update_node(
+            target_id, old_content, node.get("evidence"), node.get("source_ref")
+        )
         self.graph.graph.nodes[target_id]["content"] = new_content
 
         # 更新向量库（失败时回滚 content）
@@ -382,15 +404,14 @@ class GraphBuilder:
             self.graph.graph.nodes[target_id]["content"] = old_content
             raise
 
-        # 原文支撑片段随内容一起刷新（写在向量更新成功之后，无需回滚）
+        # 原文支撑片段与来源批次必须成对更新：无合法 evidence 时保持原有
+        # evidence 与 source_ref 不变（否则旧证据会配上新批次，巡检核对错位）。
         evidence = op.get("evidence")
         if evidence:
             self.graph.graph.nodes[target_id]["evidence"] = evidence
-
-        # source_ref 跟着 evidence 走：两者必须同源，否则巡检会拿错批次的原文去核对
-        batch_id = getattr(self, "_batch_id", None)
-        if batch_id:
-            self.graph.graph.nodes[target_id]["source_ref"] = batch_id
+            batch_id = getattr(self, "_batch_id", None)
+            if batch_id:
+                self.graph.graph.nodes[target_id]["source_ref"] = batch_id
 
         self.stats["nodes_updated"] += 1
         logger.info(f"更新节点 [{target_id}]: '{old_content[:40]}...' → '{new_content[:40]}...' ({reason})")
@@ -544,12 +565,15 @@ class GraphBuilder:
         txn.track_delete_edge(from_id, to_id, rel_type)
         self.graph.graph.remove_edge(from_id, to_id)
 
-        # 双向边同步删除
+        # 双向边同步删除：仅当反向边与被删边**类型相同**（真正的配对双向边）才删。
+        # 创建侧允许不同 rel_type 的反向边共存（见 _create_edge 的“跳过补边”），
+        # 无条件删除会把无关语义关系误删。
         if rel_type in (RelationType.SCENARIO, RelationType.SOCIAL, RelationType.ATTRIBUTE):
             if self.graph.graph.has_edge(to_id, from_id):
                 rev_rel = self.graph.graph.edges[to_id, from_id].get("rel_type")
-                txn.track_delete_edge(to_id, from_id, rev_rel)
-                self.graph.graph.remove_edge(to_id, from_id)
+                if rev_rel == rel_type:
+                    txn.track_delete_edge(to_id, from_id, rev_rel)
+                    self.graph.graph.remove_edge(to_id, from_id)
 
         self.stats["edges_deleted"] += 1
         logger.info(f"删除边: {from_id}-->{to_id} ({reason})")

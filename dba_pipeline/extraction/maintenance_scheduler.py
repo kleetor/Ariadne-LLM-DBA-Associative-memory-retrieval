@@ -57,6 +57,13 @@ class ScheduleConfig:
     auto_skip_threshold: int = 5
 
 
+def _op_action(op) -> str:
+    """取 op 的动作（`action` 省略即 create）；非 dict 畸形项视为空动作。"""
+    if not isinstance(op, dict):
+        return ""
+    return op.get("action") or "create"
+
+
 def _format_round(ts_ms: Optional[int], conversation: str) -> str:
     """给单轮对话加上到达时间前缀。
 
@@ -110,6 +117,8 @@ class MaintenanceScheduler:
         self._flushing: bool = False
         self._pending_flush: bool = False
         self._running: bool = False
+        # stop() 已开始排空：_on_flush_done 不再自动起新线程（由 stop 的循环按剩余缓冲续触发）
+        self._stopping: bool = False
 
         self._meaningful_count: int = 0
         self._consecutive_skips: int = 0
@@ -150,6 +159,7 @@ class MaintenanceScheduler:
 
     def start(self):
         self._running = True
+        self._stopping = False
         logger.info(
             f"MaintenanceScheduler 启动: "
             f"idle={self.config.idle_timeout}s, "
@@ -160,12 +170,40 @@ class MaintenanceScheduler:
 
     def stop(self):
         self._running = False
+        self._stopping = True
         self._cancel_idle_timer()
-        with self._lock:
-            if self._buffer:
-                self._trigger(TriggerReason.MANUAL)
-        if self._worker_thread and self._worker_thread.is_alive():
-            self._worker_thread.join(timeout=120)
+        # 循环排空：等待在途维护结束，若期间还有缓冲则继续触发并等待，
+        # 直到缓冲清空；避免旧实现只 join 当前 worker 而漏掉后续批次。
+        deadline = time.monotonic() + 120.0
+        attempts = 0
+        while True:
+            with self._lock:
+                if self._flushing:
+                    worker = self._worker_thread
+                elif self._buffer:
+                    if attempts >= 10:
+                        logger.warning(
+                            "[DBA 维护] stop(): 多次尝试后仍有 %d 轮缓冲未落库，停止等待",
+                            len(self._buffer),
+                        )
+                        break
+                    attempts += 1
+                    self._trigger(TriggerReason.MANUAL)
+                    worker = self._worker_thread
+                else:
+                    worker = None
+                    break
+            if worker is None:
+                break
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                with self._lock:
+                    left = len(self._buffer)
+                logger.warning(
+                    "[DBA 维护] stop(): 等待维护落库超时（120s），仍有 %d 轮缓冲未落库", left
+                )
+                break
+            worker.join(timeout=remaining)
         logger.info(
             f"MaintenanceScheduler 停止: "
             f"{self.stats['total_conversations']} 对话, "
@@ -288,6 +326,9 @@ class MaintenanceScheduler:
                 dropped_merged = "\n\n".join(_format_round(ts, text) for ts, text in dropped)
                 dropped_ts = next((ts for ts, _ in reversed(dropped) if ts), None)
                 self.dba.store_raw(dropped_merged, timestamp=dropped_ts)
+                # 兜底落库只改内存，需通知调用方落盘（否则后续失败/退出时丢失）
+                self._notify_done({"raw_fallback": True, "reason": "truncated",
+                                   "rounds": len(dropped)})
 
             # 自动跳过 — 连续空转太多，不再调用 LLM
             auto_skip = False
@@ -318,8 +359,7 @@ class MaintenanceScheduler:
                 )
                 self.dba.store_raw(skipped_merged, timestamp=skipped_ts)
                 # 兜底落库只改内存，必须显式通知调用方落盘；否则重启即丢。
-                if self.on_maintenance_done:
-                    self.on_maintenance_done({"auto_skipped": True})
+                self._notify_done({"auto_skipped": True})
                 return
 
             merged = "\n\n".join(_format_round(ts, text) for ts, text in conversations)
@@ -329,7 +369,6 @@ class MaintenanceScheduler:
             # 原文按轮次交给 DBA：开启原文落盘时保留每轮到达时间，便于溯源核对
             source_rounds = [{"ts": ts, "text": text} for ts, text in conversations]
             result = self.dba.maintain(merged, timestamp=batch_ts, source_rounds=source_rounds)
-            maintained = True
 
             # triage 判 SKIP、抽取空产出（no_ops/no_create）、create 全被拒
             # （create_rejected）时内容原本被静默丢弃（MCP 没有 ALM 的文档通道）。
@@ -337,9 +376,17 @@ class MaintenanceScheduler:
             # 这**不**改变下面的空转判定：
             # 兜底不消耗 LLM，把"跳过"算成"有效"会让连续空转保护失效。
             fallback = self.dba.needs_raw_fallback(result)
+            notified = False
             if fallback:
+                # store_raw 失败会抛错：此时 maintained 仍为 False，外层 except 才会
+                # 走重试/退回缓冲补偿（不能提前置真把失败吞掉）
                 self.dba.store_raw(merged, timestamp=batch_ts)
+                # 兜底成功也立即通知落盘：后续统计/回调若异常，已落库节点不至于只留在内存
+                self._notify_done({"raw_fallback": True, "reason": fallback})
+                notified = True
                 logger.warning(f"[DBA 维护] 抽取未产出（{fallback}），已原文兜底落库")
+            # 到这里本批内容已入图或已成功原文兜底：后续步骤异常不再重复兜底/退回
+            maintained = True
 
             ops = result.get("ops", {})
             node_ops = ops.get("node_ops", [])
@@ -352,7 +399,7 @@ class MaintenanceScheduler:
             # 非 create 的 op（update / deprecate / fix_type）无法逐条归因，按"有动作"
             # 计入；但若被拒条数已达到 op 总数，说明这一批整体没落地，仍算跳过。
             node_applied = bool(exec_res.get("created_ids")) or any(
-                (op.get("action") or "create") != "create" for op in node_ops
+                _op_action(op) not in ("", "create") for op in node_ops
             )
             rejected = len(exec_res.get("skipped") or []) + len(exec_res.get("errors") or [])
             if rejected and rejected >= len(node_ops) + len(edge_ops):
@@ -371,18 +418,17 @@ class MaintenanceScheduler:
                     self.stats["total_maintenances"] += 1
                     self._meaningful_count += 1
                     # `action` 省略即 create（与 graph_builder._apply_*_op 同口径）
-                    creates = sum(1 for op in node_ops
-                                  if (op.get("action") or "create") == "create")
-                    deprecates = sum(1 for op in node_ops if op.get("action") == "deprecate")
+                    creates = sum(1 for op in node_ops if _op_action(op) == "create")
+                    deprecates = sum(1 for op in node_ops if _op_action(op) == "deprecate")
                     logger.info(
                         f"[DBA 维护] 有效 ({self._meaningful_count}/{self.config.proactive_entry_threshold}): "
                         f"+{creates}节点 -{deprecates}废弃 "
-                        f"+{len([o for o in edge_ops if (o.get('action') or 'create')=='create'])}边 "
-                        f"-{len([o for o in edge_ops if o.get('action')=='delete'])}边"
+                        f"+{len([o for o in edge_ops if _op_action(o) == 'create'])}边 "
+                        f"-{len([o for o in edge_ops if _op_action(o) == 'delete'])}边"
                     )
 
-            if self.on_maintenance_done:
-                self.on_maintenance_done(result)
+            if not notified:
+                self._notify_done(result)
 
         except Exception as e:
             logger.error(f"[DBA 维护] 失败: {e}", exc_info=True)
@@ -401,6 +447,8 @@ class MaintenanceScheduler:
                     )
                 try:
                     self.dba.store_raw(merged, timestamp=batch_ts)
+                    # 兜底已写入内存图：必须通知落盘，否则退出即丢
+                    self._notify_done({"raw_fallback": True, "reason": "maintenance_failed"})
                     logger.warning("[DBA 维护] 维护失败，已原文兜底落库")
                 except Exception:
                     logger.exception("[DBA 维护] 原文兜底也失败，对话退回缓冲区")
@@ -422,11 +470,20 @@ class MaintenanceScheduler:
             self._cancel_idle_timer()
             self._start_idle_timer()
 
+    def _notify_done(self, result: Dict):
+        """通知调用方把兜底/维护结果落盘（回调失败只告警，不影响调用方收尾）。"""
+        if not self.on_maintenance_done:
+            return
+        try:
+            self.on_maintenance_done(result)
+        except Exception:
+            logger.exception("[DBA 维护] 落盘回调失败")
+
     def _on_flush_done(self):
         """维护完成后的清理"""
         with self._lock:
             self._flushing = False
-            if self._pending_flush and self._buffer:
+            if not self._stopping and self._pending_flush and self._buffer:
                 self._trigger(TriggerReason.PROACTIVE)
 
     def _start_idle_timer(self):

@@ -458,6 +458,16 @@ def _normalize_ops(obj) -> Optional[Dict]:
     edge_ops = obj.get("edge_ops", [])
     if not isinstance(node_ops, list) or not isinstance(edge_ops, list):
         return None
+    # 非对象元素（字符串/数组等）按单条跳过：它们会让后续 op.get 抛 AttributeError
+    # 并触发整批回滚/调度器崩溃；过滤后正常条目仍继续执行，全被过滤则走原文兜底。
+    def _only_dicts(items):
+        bad = [x for x in items if not isinstance(x, dict)]
+        if bad:
+            logger.warning("LLM 操作列表含 %d 个非对象元素，已跳过", len(bad))
+        return [x for x in items if isinstance(x, dict)]
+
+    node_ops = _only_dicts(node_ops)
+    edge_ops = _only_dicts(edge_ops)
     out: Dict = {"node_ops": node_ops, "edge_ops": edge_ops}
     # 显式「有意不记」标记：与解析失败/截断造成的空 node_ops 区分开。
     # 前者不应触发原文兜底落库，否则刚被判定为琐事的原文又会被写成可检索节点。
@@ -661,8 +671,19 @@ class MemoryDBA:
         # Step 2:边连接(对话 + 本轮新节点 + 相关旧节点/一跳邻居/已有边 → edge_ops → 执行)。守卫同样驱动 TEMPORAL 连边规则与示例。
         new_ids = result1.get("created_ids", [])
         edge_chain = self.edge_chain_temporal if temporal else self.edge_chain
-        edge_ops, edge_contexts = self._link_edges(edge_chain, conversation, new_ids)
-        result2 = self.builder.apply_ops([], edge_ops)
+        try:
+            edge_ops, edge_contexts = self._link_edges(edge_chain, conversation, new_ids)
+            result2 = self.builder.apply_ops([], edge_ops)
+        except Exception as e:
+            # 节点步已落图：边连接异常只降级边步，保留节点结果并正常返回。
+            # 若让异常外抛，调度器会认为整批“未维护”→ 再 store_raw 写一份原文（重复入库）
+            # 且跳过落盘回调（已建节点未保存）。
+            logger.warning("DBA 维护边连接步骤失败，保留已完成节点步: %s", e)
+            edge_ops, edge_contexts = [], []
+            result2 = {
+                "created_ids": [], "skipped": [],
+                "errors": [{"stage": "edge", "error": str(e)}],
+            }
 
         logger.info(
             f"DBA 维护完成: 节点创建 {len(result1.get('created_ids', []))} 更新 {len(node_ops)} "
@@ -676,6 +697,8 @@ class MemoryDBA:
         new_set = set(new_ids)
         inner = cross = 0
         for op in edge_ops:
+            if not isinstance(op, dict):
+                continue
             # `action` 省略即 create（输出瘦身后模型不再写 create）。
             # 这里若仍直接比 `!= "create"`，统计会**静默归零**——功能不受影响，
             # 但"跨批连边有没有发生"这个判决依据会断掉。
@@ -706,7 +729,7 @@ class MemoryDBA:
                 "node": node_context,
                 # 拆批后"边上下文"不再唯一：这里给的是**第一批**，批数见 `edge_batches`。
                 # 不给出批数的话，读日志的人会把这批的 new_nodes 误当成本轮全部。
-                "edge": edge_contexts[0],
+                "edge": edge_contexts[0] if edge_contexts else {},
                 "edge_batches": len(edge_contexts),
             },
         }
@@ -793,6 +816,15 @@ class MemoryDBA:
         finally:
             self.builder.dedup_threshold = saved_threshold
         created = result.get("created_ids") or []
+        errors = result.get("errors") or []
+        if errors or not created:
+            # apply_ops 把单条失败转成 errors 而不抛异常；这里必须显式失败，
+            # 否则调度器“兜底失败才退回缓冲”的补偿分支永远不会触发（内容静默丢失）。
+            detail = (
+                "; ".join(str(e.get("error") or e) for e in errors[:3])
+                if errors else "未创建任何节点"
+            )
+            raise RuntimeError(f"原文兜底落库失败（{len(ops)} 块）: {detail}")
         # 打上 channel=raw 标记：这类节点是"没抽取出价值"的原文，只作存储/检索兜底，
         # 面板按 channel 识别并默认隐藏，避免无信息量的聊天把图撑大。
         # channel 已在 exporter 的 _METADATA_KEYS 白名单里，会透传到前端。
@@ -830,8 +862,11 @@ class MemoryDBA:
         node_ops = (result.get("ops") or {}).get("node_ops") or []
 
         def _act(op: Dict) -> str:
-            # `action` 省略即 create（输出瘦身，与 graph_builder 同口径）
-            return (op or {}).get("action") or "create"
+            # `action` 省略即 create（输出瘦身，与 graph_builder 同口径）；
+            # 非 dict 畸形项返回空动作（防御：调用方可能未经过 _normalize_ops）。
+            if not isinstance(op, dict):
+                return ""
+            return op.get("action") or "create"
 
         if not node_ops:
             return "no_ops"
@@ -1176,10 +1211,11 @@ class MemoryDBA:
             default_flow_style=False, sort_keys=False,
         ))
 
-        # 2. 向量存储
+        # 2. 向量存储：导出当前全部存活向量的自包含快照（不能用增量日志 save，
+        #    否则检查点只有增量/不建目录，多次 checkpoint 或换目录时快照残缺）
         vs_path = os.path.join(save_dir, "faiss_index")
-        if self.vector_store and self.vector_store.has_vectors():
-            self.vector_store.save(vs_path)
+        if self.vector_store:
+            self.vector_store.export_snapshot(vs_path)
 
         # 3. 构建器状态 → JSON
         builder_path = os.path.join(save_dir, "builder_state.json")

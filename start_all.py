@@ -17,6 +17,7 @@ Ariadne 一键启动脚本
 
 import argparse
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -86,21 +87,34 @@ def main() -> None:
     print(f"[ariadne] MCP SSE:    http://{args.host}:{args.mcp_port}/sse")
     print("[ariadne] 按 Ctrl+C 停止所有服务", flush=True)
 
+    # SIGTERM（kill / 服务管理器 / docker stop，POSIX）转为优雅停止标志；
+    # Ctrl+C 走 KeyboardInterrupt。任何一种退出路径都由 finally 统一清理子进程。
+    stop_requested = {"flag": False}
+
+    def _on_term(signum, frame):
+        stop_requested["flag"] = True
+
+    try:
+        signal.signal(signal.SIGTERM, _on_term)
+    except (ValueError, OSError, AttributeError):
+        pass  # 非主线程或平台不支持时退回仅 Ctrl+C 清理
+
     procs = []
     try:
         for cmd in commands:
             procs.append(subprocess.Popen(cmd, env=_child_env()))
 
-        while True:
+        while not stop_requested["flag"]:
             for p in procs:
                 code = p.poll()
                 if code is not None:
                     print(f"[ariadne] 某服务提前退出 (code={code})，正在停止其它服务...", flush=True)
-                    _stop(procs)
-                    sys.exit(code or 1)
+                    raise SystemExit(code or 1)
             time.sleep(0.5)
+        print("\n[ariadne] 收到终止信号，正在停止...", flush=True)
     except KeyboardInterrupt:
         print("\n[ariadne] 收到 Ctrl+C，正在停止...", flush=True)
+    finally:
         _stop(procs)
 
 

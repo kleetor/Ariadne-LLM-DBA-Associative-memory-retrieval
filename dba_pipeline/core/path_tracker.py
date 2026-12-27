@@ -138,13 +138,13 @@ class PathTracker:
 
     def _calc_lifetime_bonus(self, path_key: str) -> float:
         """终身累积增强因子"""
-        n = self.lifetime_counts[path_key]
+        n = self.lifetime_counts.get(path_key, 0)
         bonus = 1.0 + self.config.lifetime_coef * n
         return min(self.config.lifetime_cap, bonus)
 
     def _calc_session_satiation(self, path_key: str) -> float:
         """同 session 内饱和抑制因子"""
-        n = self.session_counts[path_key]
+        n = self.session_counts.get(path_key, 0)
         satiation = 1.0 - self.config.session_satiation_coef * n
         return max(self.config.session_satiation_floor, satiation)
 

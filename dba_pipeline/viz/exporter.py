@@ -78,11 +78,16 @@ def _export_nodes(graph: MemoryGraph, degrees: dict = None) -> list:
         raw_meta = data.get("metadata") or {}
         meta = {k: raw_meta[k] for k in _METADATA_KEYS if k in raw_meta}
 
+        # 内容必须是字符串：手工/异常写入的非字符串内容不能让整张图谱导出 500
+        content = data.get("content")
+        if not isinstance(content, str):
+            content = "" if content is None else str(content)
+
         nodes.append({
             "id": nid,
-            "label": (data.get("content") or "")[:50],
+            "label": content[:50],
             "node_type": raw_type.upper(),
-            "content": data.get("content", ""),
+            "content": content,
             "deprecated": data.get("deprecated", False),
             "forgotten": data.get("forgotten", False),
             "in_degree": in_deg,
@@ -93,28 +98,47 @@ def _export_nodes(graph: MemoryGraph, degrees: dict = None) -> list:
     return nodes
 
 
-def _export_links(graph: MemoryGraph) -> list:
-    bidirectional_types = {"SCENARIO", "SOCIAL", "ATTRIBUTE"}
-    seen = set()
-    links = []
+# 双向关系类型（RelationType 枚举值为小写；此前误写成大写导致去重/标记恒失效）
+_BIDIRECTIONAL_TYPES = frozenset({"scenario", "social", "attribute"})
 
+
+def _rel_type_of(data: dict) -> str:
+    rel = data.get("rel_type")
+    rel_type = rel.value if hasattr(rel, "value") else str(rel)
+    return rel_type.lower()
+
+
+def _iter_export_links(graph: MemoryGraph):
+    """按导出规则遍历边：双向类型的反向边只保留第一条（前端自己画双向箭头）。"""
+    seen = set()
     for u, v, data in graph.graph.edges(data=True):
-        rel_type = data["rel_type"].value if hasattr(data["rel_type"], "value") else str(data["rel_type"])
-        # 双向边的反向边跳过（前端自己画双向箭头）
-        if rel_type in bidirectional_types:
-            key = tuple(sorted((u, v)))
+        rel_type = _rel_type_of(data)
+        if rel_type in _BIDIRECTIONAL_TYPES:
+            # key 必须含 rel_type：不同类型反向边（如 A-social-B 与 B-scenario-A）
+            # 是合法共存的独立关系，不能按节点对误去重
+            key = (tuple(sorted((u, v))), rel_type)
             if key in seen:
                 continue
             seen.add(key)
+        yield u, v, rel_type, data
 
+
+def exported_link_count(graph: MemoryGraph) -> int:
+    """导出后的 links 条数（供前端轮询与 stats 对齐：原始边数含被去重的反向边）。"""
+    return sum(1 for _ in _iter_export_links(graph))
+
+
+def _export_links(graph: MemoryGraph) -> list:
+    links = []
+    for u, v, rel_type, data in _iter_export_links(graph):
         src_dep = graph.graph.nodes[u].get("deprecated", False)
         dst_dep = graph.graph.nodes[v].get("deprecated", False)
 
         links.append({
             "source": u,
             "target": v,
-            "rel_type": rel_type.lower(),
-            "bidirectional": rel_type in bidirectional_types,
+            "rel_type": rel_type,
+            "bidirectional": rel_type in _BIDIRECTIONAL_TYPES,
             "deprecated_src": src_dep,
             "deprecated_dst": dst_dep,
         })

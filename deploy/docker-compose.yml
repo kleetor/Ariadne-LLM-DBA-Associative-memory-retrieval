@@ -32,7 +32,8 @@ services:
   ariadne-mcp:
     build:
       context: ..
-      dockerfile: Dockerfile
+      # dockerfile 相对 context 解析：context 是仓库根，文件实际在 deploy/ 下
+      dockerfile: deploy/Dockerfile
       args:
         EMBEDDING_LOCAL: "${EMBEDDING_LOCAL:-false}"
     image: ariadne-mcp:latest

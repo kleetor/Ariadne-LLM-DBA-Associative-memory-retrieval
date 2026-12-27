@@ -93,11 +93,26 @@ class KeywordIndex:
         for node in nodes:
             self.add(node)
 
+    def _remove(self, nid: str) -> None:
+        """移除某节点的旧条目与它在所有倒排项里的引用（调用方保证 nid 非空）"""
+        old = self._nodes.pop(nid, None)
+        if not old:
+            return
+        for term in set().union(*old["fields"].values()):
+            post = self._postings.get(term)
+            if post is None:
+                continue
+            post.discard(nid)
+            if not post:
+                self._postings.pop(term, None)
+
     def add(self, node: Dict[str, Any]) -> None:
-        """加入或替换一个节点。已废弃/遗忘的节点直接跳过。"""
+        """加入或替换一个节点。已废弃/遗忘的节点直接跳过（若已有旧条目则移除）。"""
+        nid = str(node.get("id") or "")
+        if nid:
+            self._remove(nid)
         if node.get("deprecated") or node.get("forgotten"):
             return
-        nid = str(node.get("id") or "")
         content = node.get("content") or ""
         if not nid or not content.strip():
             return

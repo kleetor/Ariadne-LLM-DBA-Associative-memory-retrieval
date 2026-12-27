@@ -162,8 +162,12 @@ class IdleReviewScheduler:
             try:
                 if not self._should_run():
                     continue
-                self._last_run = time.time()
                 report = self.review_now(trigger="idle")
+                # 仅在真正跑完一轮时计入最小间隔：busy 跳过或活动让路不消耗间隔，
+                # 否则会让出本次后整段空闲窗口都被 min_interval 抑制。
+                if not (isinstance(report, dict)
+                        and (report.get("skipped") or report.get("aborted"))):
+                    self._last_run = time.time()
                 if self.on_report:
                     try:
                         self.on_report(report)
@@ -171,6 +175,8 @@ class IdleReviewScheduler:
                         logger.warning(f"巡检回调失败: {e}")
             except Exception as e:
                 self.stats["failures"] += 1
+                # 异常也计入最小间隔，避免坏数据/统计错误导致每轮 poll 重复跑 O(n²) 体检
+                self._last_run = time.time()
                 logger.warning(f"空闲巡检异常: {e}", exc_info=True)
 
     def _should_run(self) -> bool:
@@ -226,6 +232,13 @@ class IdleReviewScheduler:
                     except Exception as e:
                         report["sources"].append({"batch_id": batch.get("batch_id"), "error": str(e)})
                         logger.warning(f"溯源核对失败（{batch.get('batch_id')}）: {e}")
+
+            # 落盘前最后一次复查活动（覆盖“最后一批核对期间”与 max_batches=0 两条路径）：
+            # 期间一旦有新活动就丢弃本次结果，等下次空闲重来。
+            if self.server.last_activity() > started_activity:
+                self.stats["aborted"] += 1
+                logger.info("空闲巡检让路：核对结束后检测到新活动，丢弃本次结果")
+                return {"aborted": "巡检期间出现新活动，已丢弃本次结果", "trigger": trigger}
 
             report["finished_at"] = int(time.time() * 1000)
             report["duration_s"] = round(time.time() - started_at, 2)

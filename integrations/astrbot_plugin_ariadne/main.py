@@ -23,6 +23,7 @@ import json
 import os
 import secrets
 import shutil
+import signal
 import sys
 from collections import deque
 from pathlib import Path
@@ -99,6 +100,61 @@ BOOL_PATHS = {
     ("panel", "enabled"),
     ("advanced", "source_store"),
 }
+
+
+async def _terminate_process_tree(proc) -> None:
+    """终止服务进程及其整棵进程树（跨平台）。
+
+    服务经 ``uvx`` 包装启动，真正的 ariadne-mcp / ariadne-api 在 uvx 的子进程里：
+    - Windows：TerminateProcess 不递归，用系统自带的 ``taskkill /T /F`` 清理整棵树；
+    - POSIX：子进程以独立会话启动（进程组 = 子进程 pid），先向进程组发 SIGTERM，
+      超时再 SIGKILL，避免 uvx 不转发信号时子进程残留占端口。
+    """
+    if proc is None or proc.returncode is not None:
+        return
+    if os.name == "nt":
+        try:
+            killer = await asyncio.create_subprocess_exec(
+                "taskkill", "/PID", str(proc.pid), "/T", "/F",
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.DEVNULL,
+            )
+            await killer.wait()
+        except Exception:
+            pass
+        try:
+            await asyncio.wait_for(proc.wait(), timeout=8)
+        except asyncio.TimeoutError:
+            try:
+                proc.kill()
+            except ProcessLookupError:
+                pass
+            try:
+                await proc.wait()
+            except ProcessLookupError:
+                pass
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+    except (ProcessLookupError, PermissionError, OSError):
+        try:
+            proc.terminate()
+        except ProcessLookupError:
+            return
+    try:
+        await asyncio.wait_for(proc.wait(), timeout=8)
+    except asyncio.TimeoutError:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError, OSError):
+            try:
+                proc.kill()
+            except ProcessLookupError:
+                pass
+        try:
+            await proc.wait()
+        except ProcessLookupError:
+            pass
 
 
 async def _port_open(host: str, port: int, timeout: float = 0.4) -> bool:
@@ -309,6 +365,7 @@ class AriadnePlugin(Star):
         if yaml_path is not None:
             args += ["--yaml", str(yaml_path)]
 
+        spawn_kwargs = {"start_new_session": True} if os.name != "nt" else {}
         try:
             proc = await asyncio.create_subprocess_exec(
                 *args,
@@ -316,6 +373,7 @@ class AriadnePlugin(Star):
                 env=self._build_env(),
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
+                **spawn_kwargs,
             )
         except Exception as exc:
             return f"{name} 启动失败：{exc}"
@@ -334,7 +392,7 @@ class AriadnePlugin(Star):
         if name == "mcp":
             # AstrBot 的核心 MCP 客户端在插件之前初始化，此刻大概率还没连上；
             # 端口就绪后再让它重连一次，避免“插件已启动但工具不可用”。
-            task = asyncio.create_task(self._wake_astrbot_mcp(port))
+            task = asyncio.create_task(self._wake_astrbot_mcp(port, host))
             self._tasks.add(task)
             task.add_done_callback(self._tasks.discard)
         return f"{name} 已启动（pid {proc.pid}，端口 {port}）"
@@ -344,12 +402,7 @@ class AriadnePlugin(Star):
         if proc is None or proc.returncode is not None:
             self.procs.pop(name, None)
             return f"{name} 未在运行"
-        proc.terminate()
-        try:
-            await asyncio.wait_for(proc.wait(), timeout=8)
-        except asyncio.TimeoutError:
-            proc.kill()
-            await proc.wait()
+        await _terminate_process_tree(proc)
         self.procs.pop(name, None)
         return f"{name} 已停止"
 
@@ -358,7 +411,7 @@ class AriadnePlugin(Star):
         started = await self._start(name)
         return f"{stopped}；{started}"
 
-    async def _wake_astrbot_mcp(self, port: int) -> None:
+    async def _wake_astrbot_mcp(self, port: int, host: str = "127.0.0.1") -> None:
         """等端口就绪后，让 AstrBot 自己的 MCP 客户端重连一次（尽力而为）。
 
         AstrBot 在插件加载前就初始化 MCP 客户端，而插件此时才拉起服务，必然先失败。
@@ -366,7 +419,7 @@ class AriadnePlugin(Star):
         失败不影响插件本身（用户仍可在 MCP 页面手动重连）。
         """
         for _ in range(20):
-            if await _port_open("127.0.0.1", port):
+            if await _port_open(host, port):
                 break
             await asyncio.sleep(1)
         else:
@@ -444,7 +497,10 @@ class AriadnePlugin(Star):
                 "host": host,
                 "port": port,
                 "healthy": await _port_open(host, port) if running else False,
-                "enabled": bool(self._get(cfg, "enabled", name == "mcp")),
+                # mcp 的开关键名是 auto_start（schema 与启动逻辑），panel 才是 enabled
+                "enabled": bool(self._get(
+                    cfg, "auto_start" if cfg == "mcp" else "enabled", name == "mcp"
+                )),
             }
         return {
             "plugin": PLUGIN_NAME,
@@ -523,7 +579,16 @@ class AriadnePlugin(Star):
                 except (TypeError, ValueError):
                     return error_response(f"{section}.{key} 必须是整数", status_code=400)
             elif (section, key) in BOOL_PATHS:
-                value = bool(raw)
+                if isinstance(raw, bool):
+                    value = raw
+                elif isinstance(raw, (int, float)) and raw in (0, 1):
+                    value = bool(raw)
+                elif isinstance(raw, str) and raw.strip().lower() in (
+                    "1", "true", "yes", "on", "0", "false", "no", "off", ""
+                ):
+                    value = raw.strip().lower() in ("1", "true", "yes", "on")
+                else:
+                    return error_response(f"{section}.{key} 必须是布尔值", status_code=400)
             else:
                 value = str(raw)
             if not isinstance(self.config.get(section), dict):
@@ -586,7 +651,14 @@ class AriadnePlugin(Star):
         if not target.startswith("/api/") or ".." in target or "://" in target:
             return None
         port = int(self._get("panel", "port", 8765))
-        url = f"http://127.0.0.1:{port}{target}"
+        # 面板代理必须跟随配置的监听地址：panel.host 配成具体网卡 IP / ::1 时
+        # 面板不监听 127.0.0.1，写死回环会导致代理全部 502。通配地址仍连回环。
+        host = str(self._get("panel", "host", "127.0.0.1")).strip() or "127.0.0.1"
+        if host in ("0.0.0.0", "::"):
+            host = "127.0.0.1"
+        if ":" in host and not host.startswith("["):
+            host = f"[{host}]"
+        url = f"http://{host}:{port}{target}"
         raw_query = str(query or "").lstrip("?")
         if raw_query:
             url += "?" + raw_query

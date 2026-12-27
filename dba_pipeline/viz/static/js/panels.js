@@ -1224,6 +1224,9 @@
       if (!query) return;
       if (this.chainRunning) return;
       this.chainRunning = true;
+      // 运行序号隔离：SSE done 可先到并允许立刻发起新一轮，上一轮迟到的 POST
+      // 响应不得覆盖新一轮结果或提前复位 chainRunning。
+      const runId = (this.chainRunId = (this.chainRunId || 0) + 1);
       this.chainQuery = query;
       this.chainStages = [];
       this.chainResult = null;
@@ -1232,15 +1235,19 @@
       if (this.tab === 'chain') this.renderPanel();
       try {
         const res = await A.api.runChainTest(query);
+        if (runId !== this.chainRunId) return;
         this.chainResult = res;
         // 后端不再返回 story_nodes（StoryRank 只回 used 计数），故只上色 PAR 经过节点。
         this.applyActivation(res.visited_ids);
       } catch (e) {
+        if (runId !== this.chainRunId) return;
         // 409 = 已有一次在跑 / 链路装配失败
         this.chainError = e.message || String(e);
       } finally {
-        this.chainRunning = false;
-        if (this.tab === 'chain') this.renderPanel();
+        if (runId === this.chainRunId) {
+          this.chainRunning = false;
+          if (this.tab === 'chain') this.renderPanel();
+        }
       }
     },
 
@@ -1622,7 +1629,7 @@
     const l = data.logs || {};
     const cards = [
       ['节点', g.nodes, ''],
-      ['边', g.edges, ''],
+      ['边', (typeof g.links === 'number' ? g.links : g.edges), ''],
       ['孤立节点', g.orphans, '无出入边'],
       ['废弃 / 遗忘', (g.deprecated || 0) + ' / ' + (g.forgotten || 0), ''],
       ['操作日志', o.lines, U.fmtBytes(o.size_bytes) + (o.exists ? '' : ' · 缺失')],
@@ -1898,7 +1905,7 @@
       ? '<span class="mcp-badge ok">在线</span>' + (data.latency_ms == null ? '' : '（' + data.latency_ms + ' ms）')
       : '<span class="mcp-badge off">离线</span>' +
         (data.error ? '<span class="probe-error">' + U.escapeHtml(data.error) + '</span>' : '');
-    const auth = 'HTTP Basic（用户 ' + (data.auth_user || '-') + '）' + (data.bearer_configured
+    const auth = 'HTTP Basic（用户 ' + U.escapeHtml(data.auth_user || '-') + '）' + (data.bearer_configured
       ? ' 或 Bearer Token（' + U.escapeHtml(data.bearer_hint || '已配置') + '）'
       : '；未配置 ARIADNE_MCP_TOKEN');
     const source = data.endpoint_source === 'ARIADNE_MCP_URL'

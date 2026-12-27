@@ -304,14 +304,18 @@ class DBAServer:
         if not force and mtime and mtime == self._vector_mtime:
             return {"changed": False}
         self._reload_if_changed()
+        # 必须记录**本次对账快照对应的** mtime（内存图加载时的 mtime），不能用对账
+        # 完成后的新 mtime：嵌入期间若有并发写入，新 mtime 会被误记为“已对齐”，
+        # 下次直接跳过而永久漏掉这次外部改动。
+        snapshot_mtime = self._last_yaml_mtime
         desired = self._graph_contents()
         if not desired:
             # 图谱为空（如 --yaml 指错）时不清空既有向量，避免误删索引
             logging.getLogger("mcp").warning("图谱为空，跳过向量同步（不清空既有向量库）")
-            self._vector_mtime = self._yaml_mtime()
+            self._vector_mtime = snapshot_mtime
             return {"skipped": True, "reason": "empty graph"}
         stats = self.vector_store.reconcile(desired)
-        self._vector_mtime = self._yaml_mtime()
+        self._vector_mtime = snapshot_mtime
         if stats.get("added") or stats.get("updated") or stats.get("removed"):
             logging.getLogger("mcp").info(
                 "向量库已对齐图谱: +%s ~%s -%s",
@@ -393,7 +397,8 @@ class DBAServer:
                 self._file_lock = filelock.FileLock(
                     filelock.lock_path_for(target), timeout=self._file_lock_timeout
                 )
-                self._last_yaml_mtime = self._yaml_mtime()
+                snapshot_mtime = self._yaml_mtime()
+                self._last_yaml_mtime = snapshot_mtime
                 self._next_node_id = self._compute_next_id()
                 self._vector_mtime = 0
                 self._kw_dirty = True
@@ -411,7 +416,9 @@ class DBAServer:
                     vector_stats["rebuilt"] = True
                 else:
                     vector_stats = {"rebuilt": True, "reason": "新图谱为空，已清空向量索引"}
-                self._vector_mtime = self._yaml_mtime()
+                # 记录重建**所依据的图谱快照** mtime；重建期间若有外部写入，
+                # 下次读取仍能检测到不一致并重载/对账（不能用完成后的新 mtime）。
+                self._vector_mtime = snapshot_mtime
 
         return {
             "changed": True,
@@ -475,19 +482,23 @@ class DBAServer:
 
     @contextmanager
     def write_guard(self):
-        """跨进程写临界区：文件锁 → 重载外部改动并同步向量 → 执行写操作。
+        """写临界区：运行期锁 → 跨进程文件锁 → 重载外部改动并同步向量 → 执行写操作。
 
         所有会落盘的操作都必须包在这里，否则会被其它进程的写入覆盖（丢失更新）。
+        同时必须先取 `_runtime_lock`：`switch_graph` 持该锁原地换图并清空重建向量，
+        若写路径只取文件锁，切图后写操作会落到新图/污染新图向量。
+        加锁顺序与其它路径一致：`_runtime_lock → 文件锁 → _lock`。
         """
-        if self._file_lock is None:
-            self.reconcile_vectors()
-            self._load_params_if_changed()
-            yield
-            return
-        with self._file_lock.hold(timeout=self._file_lock_timeout):
-            self.reconcile_vectors()
-            self._load_params_if_changed()
-            yield
+        with self._runtime_lock:
+            if self._file_lock is None:
+                self.reconcile_vectors()
+                self._load_params_if_changed()
+                yield
+                return
+            with self._file_lock.hold(timeout=self._file_lock_timeout):
+                self.reconcile_vectors()
+                self._load_params_if_changed()
+                yield
 
     # ---- 序列化 ----
 
@@ -642,6 +653,8 @@ class DBAServer:
                     "结构化目的帧推断失败，退回默认目的向量: %s", e
                 )
                 purposes = []
+            purposes = [str(p).strip() for p in purposes
+                        if isinstance(p, str) and str(p).strip()]
             if purposes:
                 spec = {}
                 try:
@@ -660,6 +673,30 @@ class DBAServer:
                     kwargs["frame_anchor"] = self.frame_anchor
         return kwargs
 
+    def _prefetch_purpose_kwargs(self, query: str, kwargs: dict) -> dict:
+        """即使未开目的帧，也在取图锁前完成目的推断并注入，避免持锁调用 LLM。
+
+        `_story_kwargs` 在帧关闭时不推断目的（保持既有默认路径参数形状）；
+        query_memory / run_chain_trace 在进入 `_lock` 前调用本方法补齐。
+        """
+        if "purpose" in kwargs or self.retriever is None:
+            return kwargs
+        try:
+            info = self.retriever.inference.infer_purpose(query)
+            raw = info.get("purposes") if isinstance(info, dict) else None
+            purposes = (
+                [str(p).strip() for p in raw if isinstance(p, str) and str(p).strip()]
+                if isinstance(raw, (list, tuple)) else []
+            )
+        except Exception as e:
+            logging.getLogger("mcp").warning(
+                "目的推断失败（按无目的通道处理）: %s", e
+            )
+            purposes = []
+        # 即使为空也注入（空列表会让检索器按无目的通道处理），避免锁内再次推断
+        kwargs["purpose"] = purposes
+        return kwargs
+
     def query_memory(self, query: str) -> dict:
         """检索记忆：走完整 P 链路 + StoryRank 故事化，返回记忆故事片段
 
@@ -674,6 +711,10 @@ class DBAServer:
         # 持运行期锁，与图谱切换（清空+重建向量）互斥，避免读到向量中间态。
         with self._runtime_lock:
             self._refresh_before_read()
+        # 目的推断（含可选帧编译）是 LLM 网络调用：放在运行期锁/图锁之外完成，
+        # 避免阻塞后台维护写路径、切图与并发检索。
+        kwargs = self._prefetch_purpose_kwargs(query, self._story_kwargs(query))
+        with self._runtime_lock:
             try:
                 # 检索必须与「图结构写入」互斥：后台维护线程（MaintenanceScheduler）
                 # 在 GraphBuilder.apply_ops() 里持同一把 `_lock` 增删节点/边，而
@@ -690,8 +731,7 @@ class DBAServer:
                     # 运行时参数统一由 _story_kwargs 提供（种子/跳数/扩展数，
                     # 以及峰值上限、种子余弦下限与可选的结构化目的帧）
                     result = self.retriever.retrieve_with_story(
-                        query, with_response=False, render_timestamps=True,
-                        **self._story_kwargs(query),
+                        query, with_response=False, render_timestamps=True, **kwargs,
                     )
                 stories = result.get("stories", [])
                 return {
@@ -819,6 +859,9 @@ class DBAServer:
         # 检索前对齐 + 与图谱切换互斥（见 __init__ 的 _runtime_lock 说明）
         with self._runtime_lock:
             self._refresh_before_read()
+        # 目的推断（含可选帧编译）是 LLM 网络调用：在运行期锁/图锁之外完成
+        kwargs = self._prefetch_purpose_kwargs(query, self._story_kwargs(query))
+        with self._runtime_lock:
             # 与 query_memory 同口径：检索期间持图锁，避免与后台维护的图写入并发
             with self._lock:
                 # 每次检索视为一次联想会话，重置同会话饱和计数（跨会话终身增强保留）
@@ -832,7 +875,7 @@ class DBAServer:
 
                 result = self.retriever.retrieve_with_story(
                     query, with_response=False, render_timestamps=True,
-                    on_stage=on_stage, **self._story_kwargs(query),
+                    on_stage=on_stage, **kwargs,
                 )
             stories = result.get("stories", [])
             # 「经过的节点」= PAR 每跳候选的并集（面板据此在图谱里做激活呈现）
@@ -971,23 +1014,34 @@ class DBAServer:
                 "rounds": len(batch.get("rounds") or []),
                 "audited_nodes": node_ids,
             }
-            report.update(verdict)
+            if isinstance(verdict, dict) and verdict.get("error"):
+                # 核对失败必须显式保留 error，不能被当成长度 0 的正常结果折叠掉
+                report["error"] = verdict["error"]
+            elif isinstance(verdict, dict):
+                report.update(verdict)
+            else:
+                report["error"] = f"核对返回非对象结果（{type(verdict).__name__}）"
             reports.append(report)
 
         total_unsupported = sum(len(r.get("unsupported") or []) for r in reports)
         total_missing = sum(len(r.get("missing") or []) for r in reports)
-        return {
+        batch_errors = sum(1 for r in reports if r.get("error"))
+        result = {
             "batches": reports,
             "summary": {
                 "batches_checked": len(reports),
                 "unsupported": total_unsupported,
                 "missing": total_missing,
+                "errors": batch_errors,
             },
             "note": ("本报告只做核对，**未修改图谱**。确认后请用 dba_intervene 落盘："
                      "无据节点用 deprecate（保留痕迹）或 delete_node（彻底删除），"
                      "漏抽的事实用 create_node 补上（可带 evidence 与 timestamp）。"
                      "注意：原文落盘时已做标识脱敏，个别片段可能带 ***。"),
         }
+        if reports and batch_errors == len(reports):
+            result["error"] = "全部批次溯源核对失败（详见 batches[].error）"
+        return result
 
     def _snapshot_batch_nodes(self, batch_id: str):
         """持锁取一次快照：source_ref == batch_id 的节点（只读，锁外做 LLM 调用）"""
@@ -1033,8 +1087,14 @@ class DBAServer:
                         "content": nd.get("content") or "",
                         "node_type": nd.get("node_type"),
                     })
-                # 浅拷贝：向量数组本身不被就地修改，替换只会换引用 → 天然构成快照
-                vectors = dict(self.vector_store._content_vectors) if self.vector_store else {}
+                # 在 VectorStore 自己的锁内取快照：只持图锁遍历其字典会与并发
+                # reconcile / 向量写入撞车（dictionary changed size during iteration）
+                if self.vector_store:
+                    snap = getattr(self.vector_store, "snapshot_content_vectors", None)
+                    vectors = (snap() if callable(snap)
+                               else dict(self.vector_store._content_vectors))
+                else:
+                    vectors = {}
 
             pairs = find_duplicate_candidates(
                 active, vectors, threshold=threshold, max_pairs=max_pairs,
@@ -1351,10 +1411,12 @@ class DBAServer:
                     return {"error": f"边不存在: {src} -> {tgt}"}
                 rt = self.graph.graph.edges[src, tgt].get("rel_type")
                 self.graph.graph.remove_edge(src, tgt)
-                # 双向类型同步删除反向边
+                # 双向类型同步删除反向边（仅同类型配对；异类型反向边是独立关系）
                 if rt in (RelationType.SCENARIO, RelationType.SOCIAL, RelationType.ATTRIBUTE):
                     if self.graph.graph.has_edge(tgt, src):
-                        self.graph.graph.remove_edge(tgt, src)
+                        rev_rt = self.graph.graph.edges[tgt, src].get("rel_type")
+                        if rev_rt == rt:
+                            self.graph.graph.remove_edge(tgt, src)
                 result["deleted"] = f"{src} -> {tgt}"
                 self._save()
 
@@ -1417,13 +1479,20 @@ class DBAServer:
 
         if self.dba:
             try:
-                # 与后台维护 / 人工干预共用图锁：`save_checkpoint` 内部要整图序列化，
-                # 并发增删节点会让 `to_dict()` 读到半张图（工具调用在线程池中并行后
-                # 这条路径更容易被撞上）。调度器状态在锁外取，避免嵌套两把状态锁。
-                with self._lock:
-                    self.dba.save_checkpoint(target)
-                    nodes = self.graph.node_count
-                    edges = self.graph.edge_count
+                # 与后台维护 / 人工干预共用图锁：`save_checkpoint` 内部要整图序列化。
+                # 先对齐外部改动（面板可能刚改过 YAML 但本进程尚未热重载），
+                # 否则会把旧内存图写进检查点；再持图锁保存，调度器状态在锁外取。
+                with self._runtime_lock:
+                    self._refresh_before_read()
+                    with self._lock:
+                        self.dba.save_checkpoint(target)
+                        nodes = self.graph.node_count
+                        edges = self.graph.edge_count
+                shard_dir = os.path.join(target, "faiss_index", "vectors")
+                has_shards = os.path.isdir(shard_dir) and any(
+                    name.endswith(".npz") for name in os.listdir(shard_dir)
+                )
+                vectors_state = "saved" if has_shards else "empty"
                 # 额外保存调度器状态
                 scheduler_state = None
                 if self.scheduler:
@@ -1437,7 +1506,7 @@ class DBAServer:
                     "save_dir": target,
                     "nodes": nodes,
                     "edges": edges,
-                    "vectors": "saved",
+                    "vectors": vectors_state,
                     "builder_state": "saved",
                     "scheduler_state": scheduler_state,
                 }
@@ -2393,10 +2462,13 @@ def main():
                     with open(sched_path, encoding="utf-8") as f:
                         scheduler_instance.load_state(json.load(f))
             dba_server._next_node_id = dba_server._compute_next_id()
-            # 同步向量库：若 checkpoint 未含向量索引，以恢复后的图谱为准重建
-            if vector_store is not None and not os.path.exists(
-                os.path.join(args.restore_dir, "faiss_index")
-            ):
+            # 同步向量库：若 checkpoint 未含可用向量分片，以恢复后的图谱为准重建
+            # （不能只判断 faiss_index 目录存在：空/无分片目录同样需要重建）
+            restore_shards = os.path.join(args.restore_dir, "faiss_index", "vectors")
+            has_restore_shards = os.path.isdir(restore_shards) and any(
+                name.endswith(".npz") for name in os.listdir(restore_shards)
+            )
+            if vector_store is not None and not has_restore_shards:
                 mem_ids = [
                     nid for nid in graph.graph.nodes()
                     if graph.graph.nodes[nid].get("content")
@@ -2407,6 +2479,10 @@ def main():
                         mem_ids,
                         [graph.graph.nodes[nid].get("content") for nid in mem_ids],
                     )
+            # 恢复结果必须立刻落回活图谱 YAML：否则内存已换成检查点图谱、磁盘仍是旧图，
+            # 面板随后任意保存（mtime 变化）会触发 _reload_if_changed 用旧 YAML 覆盖恢复结果。
+            with dba_server._lock:
+                dba_server._save()
             print(f"[DBA MCP] 已从 checkpoint 恢复: {args.restore_dir}", file=sys.stderr)
         except Exception as e:
             print(f"[DBA MCP] checkpoint 恢复失败: {e}", file=sys.stderr)
@@ -2476,7 +2552,11 @@ def main():
     try:
         if args.sse:
             import asyncio
-            store = webauth.AuthStore.load_or_create(args.yaml)
+            try:
+                store = webauth.AuthStore.load_or_create(args.yaml)
+            except RuntimeError as e:
+                print(f"错误: {e}", file=sys.stderr)
+                sys.exit(1)
             token = webauth.load_bearer_token()
             print(f"[DBA MCP] SSE 模式: http://{args.host}:{args.port}/sse  "
                   f"(鉴权: 开启，用户 {store.user}"

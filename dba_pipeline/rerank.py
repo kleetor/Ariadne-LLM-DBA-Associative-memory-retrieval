@@ -126,9 +126,11 @@ class Reranker:
         bucket = _bucket()
         last_err: Optional[str] = None
 
+        # 字符配额只按本次请求扣一次：放在重试循环内会让网络异常/解析失败时重复扣费
+        if bucket is not None:
+            bucket.acquire(len(q) + sum(len(d) for d in docs))
+
         for attempt in range(1, self.max_attempts + 1):
-            if bucket is not None:
-                bucket.acquire(len(q) + sum(len(d) for d in docs))
             try:
                 resp = requests.post(
                     self.url, json=payload, headers=headers, timeout=self.timeout
@@ -140,12 +142,15 @@ class Reranker:
                 continue
 
             if resp.status_code == 200:
-                if bucket is not None:
-                    bucket.note_success()
                 parsed = self._parse(resp)
                 if parsed is not None:
+                    if bucket is not None:
+                        bucket.note_success()
                     return parsed
                 last_err = "响应结构不可解析"
+                if attempt < self.max_attempts:
+                    time.sleep(_BACKOFF * attempt)
+                    continue
             else:
                 last_err = f"HTTP {resp.status_code}: {resp.text[:200]}"
                 if resp.status_code == 429 and bucket is not None:

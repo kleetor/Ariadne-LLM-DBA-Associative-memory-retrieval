@@ -319,6 +319,12 @@ class VectorStore:
         # 发起的 add 纪元更大，仍可正常写回。
         self._epoch: int = 0
         self._removed_at: dict = {}
+        # 单 id 状态版本：每次某个 id 的向量/内容被增删改（含 reconcile 自身）都会 touch，
+        # 供 reconcile 在锁外嵌入后复查——期间被并发改过的 id 不能按旧快照覆盖/删除。
+        self._gen_seq: int = 0
+        self._gen: dict = {}
+        # 整表重置纪元（clear / load）：锁外嵌入期间发生整表重置时旧快照全部作废。
+        self._reset_epoch: int = 0
         # 串行化对内部状态（缓存字典 + FAISS store）的访问。
         # 检索读线程与 DBA 维护写线程（maintenance_scheduler）共享同一实例，
         # FAISS 为 C++ 原生实现，读写并发不受 GIL 保护，须加锁避免竞态/崩溃。
@@ -333,6 +339,11 @@ class VectorStore:
         self._vec_log.append(
             (mid, None if vec is None else np.asarray(vec, dtype=np.float32))
         )
+
+    def _touch(self, mid: str) -> None:
+        """记一次单 id 状态变更版本。调用方须持有 `_lock`。"""
+        self._gen_seq += 1
+        self._gen[mid] = self._gen_seq
 
     def _embed(self, text: str) -> np.ndarray:
         """获取文本的向量表示"""
@@ -361,6 +372,7 @@ class VectorStore:
         with self._lock:
             new_ids = [mid for mid in memory_ids if mid not in self._content_vectors]
             start_epoch = self._epoch
+            start_reset = self._reset_epoch
         new_vectors = self.embed_batch(
             [c for mid, c in zip(memory_ids, contents) if mid in new_ids]
         ) if new_ids else []
@@ -386,6 +398,10 @@ class VectorStore:
             })
 
         with self._lock:
+            if self._reset_epoch != start_reset:
+                # 嵌入期间发生过 clear_vectors/整表 load：本次是旧图谱的向量，整体作废
+                logger.info("向量写回复查：嵌入期间向量库被整表重置，丢弃本次写入")
+                return
             # 锁外嵌入期间并发写入可能改变权威状态（TOCTOU）：写回前复查——
             # 已被删除的 id 不能复活（墓碑），已被别人写入的 id 不能覆盖。
             accepted = {
@@ -409,6 +425,7 @@ class VectorStore:
             for mid in accepted:
                 self._content_vectors[mid] = vec_map[mid]
                 self._log_vec(mid, vec_map[mid])
+                self._touch(mid)
             # 同步内容映射（用于全量重建）
             for mid, content in zip(memory_ids, contents):
                 if mid in accepted or self._removed_at.get(mid, -1) <= start_epoch:
@@ -467,6 +484,7 @@ class VectorStore:
                 self._content_vectors[mid] = np.asarray(vec, dtype=np.float32)
                 self._contents[mid] = content
                 self._log_vec(mid, vec)
+                self._touch(mid)
 
             self._rebuild_index()
 
@@ -478,6 +496,7 @@ class VectorStore:
             for mid in memory_ids:
                 # 记墓碑纪元：锁外嵌入中的 add_memories 写回时必须跳过它（否则复活已删节点）
                 self._removed_at[mid] = self._epoch
+                self._touch(mid)
                 if mid in self._content_vectors:
                     del self._content_vectors[mid]
                     self._log_vec(mid, None)
@@ -520,22 +539,48 @@ class VectorStore:
                 if mid in self._content_vectors and self._contents.get(mid) != desired[mid]
             ]
             need = to_add + to_update
+            # 嵌入前的状态快照：锁外嵌入期间任何并发增删改都会改变对应 id 的 gen
+            # 或整表 reset 纪元；写回时只应用仍与快照一致的 id，避免按旧值覆盖/误删。
+            start_reset = self._reset_epoch
+            start_gen = {mid: self._gen.get(mid, 0) for mid in (*to_remove, *need)}
 
         # 锁外批量嵌入（网络/CPU 开销大），避免阻塞并发检索线程
         vectors = self.embed_batch([desired[mid] for mid in need]) if need else []
 
+        applied_added = applied_updated = applied_removed = 0
         with self._lock:
+            if self._reset_epoch != start_reset:
+                logger.info("向量对账写回复查：嵌入期间向量库被整表重置，丢弃本次旧快照结果")
+                return {"added": 0, "updated": 0, "removed": 0, "skipped_stale": True}
+            changed = False
             for mid in to_remove:
-                self._content_vectors.pop(mid, None)
-                self._contents.pop(mid, None)
-                self._log_vec(mid, None)
+                if self._gen.get(mid, 0) != start_gen[mid]:
+                    continue  # 嵌入期间被并发写入/删除过：不按旧快照删
+                if mid in self._content_vectors or mid in self._contents:
+                    self._content_vectors.pop(mid, None)
+                    self._contents.pop(mid, None)
+                    self._log_vec(mid, None)
+                    self._touch(mid)
+                    applied_removed += 1
+                    changed = True
+            add_set = set(to_add)
             for mid, vec in zip(need, vectors):
+                if self._gen.get(mid, 0) != start_gen[mid]:
+                    continue  # 嵌入期间被并发改过，不覆盖
+                if mid in add_set and mid in self._content_vectors:
+                    continue
                 self._content_vectors[mid] = np.asarray(vec, dtype=np.float32)
                 self._contents[mid] = desired[mid]
                 self._log_vec(mid, vec)
-            if to_remove or need:
+                self._touch(mid)
+                if mid in add_set:
+                    applied_added += 1
+                else:
+                    applied_updated += 1
+                changed = True
+            if changed:
                 self._rebuild_index()
-        return {"added": len(to_add), "updated": len(to_update), "removed": len(to_remove)}
+        return {"added": applied_added, "updated": applied_updated, "removed": applied_removed}
 
     def clear_vectors(self):
         """清空向量缓存与索引（用于以图谱为权威全量重建）"""
@@ -546,6 +591,11 @@ class VectorStore:
             # 盘上分片必须整体作废：否则下次 load 会把"已清空"的向量又读回来
             self._vec_log.clear()
             self._removed_at.clear()
+            # 递增纪元：让在途的 add_memories / reconcile 锁外嵌入写回时复检失败，
+            # 不会把切图前旧图的向量写进新索引。
+            self._epoch += 1
+            self._reset_epoch += 1
+            self._gen.clear()
             self._cleared = True
 
     def _rebuild_index(self):
@@ -670,7 +720,36 @@ class VectorStore:
         with self._lock:
             return len(self._content_vectors) > 0
 
+    def snapshot_content_vectors(self) -> dict:
+        """在内部锁内浅拷贝当前内容向量映射（供巡检等只读遍历使用，避免字典并发迭代）"""
+        with self._lock:
+            return dict(self._content_vectors)
+
     # ---- 快照持久化 ----
+
+    def export_snapshot(self, path: str) -> int:
+        """把**当前全部存活向量**导出为目标目录的自包含快照（供 checkpoint 使用）。
+
+        与 `save()` 的增量日志语义不同：不读取/不清空活实例的 `_vec_log`，
+        且先作废目标目录旧分片再全量写入，保证检查点可独立恢复。
+        返回导出的向量条数（0 表示当前没有可导出的向量，旧分片也已清空）。
+        """
+        with self._lock:
+            if self.backend != "faiss":
+                logger.warning("无可导出的 FAISS 索引")
+                return 0
+            shard_dir = os.path.join(path, _VEC_SUBDIR)
+            self._wipe_shards(shard_dir)
+            live = [(mid, np.asarray(vec, dtype=np.float32))
+                    for mid, vec in self._content_vectors.items()]
+            if not live:
+                return 0
+            os.makedirs(shard_dir, exist_ok=True)
+            for i in range(0, len(live), _VEC_SHARD_SIZE):
+                self._write_shard(
+                    shard_dir, self._next_shard_seq(shard_dir), live[i:i + _VEC_SHARD_SIZE]
+                )
+            return len(live)
 
     def save(self, path: str):
         """把**本次变更的向量**追加成新分片（不再全量重写索引）
@@ -846,6 +925,8 @@ class VectorStore:
             self._content_vectors = {}
             self._contents = {}
             self._removed_at.clear()
+            self._gen.clear()
+            self._reset_epoch += 1
             self.store = None
 
     def _load_shards(self, shard_dir: str) -> None:
@@ -853,6 +934,8 @@ class VectorStore:
         self._content_vectors = {}
         self._contents = {}
         self._removed_at.clear()
+        self._gen.clear()
+        self._reset_epoch += 1
         files = self._shard_files(shard_dir)
         for name in files:
             with open(os.path.join(shard_dir, name), "rb") as f:
@@ -877,6 +960,8 @@ class VectorStore:
         data = np.load(vec_path, allow_pickle=False)
         ids, vectors = data["ids"], data["vectors"]
         self._removed_at.clear()
+        self._gen.clear()
+        self._reset_epoch += 1
         self._content_vectors = {
             str(k): np.asarray(v, dtype=np.float32) for k, v in zip(ids, vectors)
         }

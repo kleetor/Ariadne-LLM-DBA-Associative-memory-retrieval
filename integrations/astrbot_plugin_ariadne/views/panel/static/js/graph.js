@@ -120,6 +120,13 @@
       if (prev && prev.x !== undefined) pinned.push({ id: id, x: prev.x, y: prev.y, z: prev.z });
     });
 
+    // 整份数据重载：节点是全新对象，旧的 Three 对象映射必须整体作废后重建
+    // （过滤重建 rebuild() 不再清空这些映射，否则保留节点会丢失映射）。
+    state.groups.clear();
+    state.materials.clear();
+    state.labels.clear();
+    state.pins.clear();
+
     state.nodes = (data && data.nodes) || [];
     state.links = (data && data.links) || [];
     state.byId = new Map(state.nodes.map(function (n) { return [n.id, n]; }));
@@ -198,10 +205,10 @@
 
   function rebuild() {
     const sets = visibleSets();
-    state.groups.clear();
-    state.materials.clear();
-    state.labels.clear();
-    state.pins.clear();
+    // 不能在这里清空 groups/materials/labels/pins：3d-force-graph 对“仍然可见”的
+    // 节点对象不会再次调用 nodeThreeObject/createNodeObject，清空后保留节点将永久
+    // 失去映射（选中高亮/标签/图钉失效）。仅整图重载（setData）与设置重建（applySettings）
+    // 才整体清空映射。
     graph.graphData({ nodes: sets.nodes, links: sets.links });
     applyForces();
     graph.d3ReheatSimulation();
@@ -294,6 +301,9 @@
     const group = new THREE.Group();
     const r = nodeRadius(node);
     const color = nodeColorOf(node);
+    // 新建对象时重置该 id 的材质列表：过滤隐藏后重新显示的节点会再次走这里，
+    // 不能把旧对象的材质继续累加到新对象上。
+    state.materials.set(node.id, []);
     const material = new THREE.MeshStandardMaterial({
       color: new THREE.Color(color),
       // 低自发光：浅色底上保持「实心色块」质感，避免霓虹感

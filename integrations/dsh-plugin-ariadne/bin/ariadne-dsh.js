@@ -48,6 +48,25 @@ const HELP = `ariadne-dsh — Ariadne 记忆服务配置与状态
 依赖: uv（https://docs.astral.sh/uv/）
 `
 
+function killProcessTree(child, signal = 'SIGTERM') {
+  // 跨平台终止 uvx 及其派生的真实服务子进程（只杀 uvx 本体在 Windows 下会留下孤儿进程）
+  if (!child || child.killed) return
+  if (process.platform === 'win32') {
+    try {
+      spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+    } catch {
+      // 忽略：进程可能已退出
+    }
+    return
+  }
+  try {
+    // POSIX 下 detached 启动后子进程为进程组长，向 -pid 发信号终止整组
+    process.kill(-child.pid, signal)
+  } catch {
+    try { child.kill(signal) } catch { /* 忽略：进程可能已退出 */ }
+  }
+}
+
 function loadConfig() {
   if (!existsSync(CONFIG_PATH)) return {}
   try {
@@ -83,11 +102,28 @@ function toEnv(config) {
   return env
 }
 
+function quoteEnvValue(value) {
+  const s = String(value)
+  // shell eval/source 用：单引号包裹，内部单引号按 POSIX 规则转义为 '\''
+  return /[\s"'#$&|;<>()`]/.test(s) ? `'${s.replace(/'/g, `'\\''`)}'` : s
+}
+
+function quoteDotenvValue(value) {
+  const s = String(value)
+  // .env 文件用：不写 POSIX 的 '\'' 拼接（dotenv 解析器不识别）；需要时用
+  // 双引号 + 转义 \\ 与 \"（与 envfile.py / 常见 dotenv 兼容）
+  if (!/[\s"'#$&|;<>()`\\]/.test(s)) return s
+  if (/["'\\\r\n]/.test(s)) {
+    return '"' + s.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'
+  }
+  return `'${s}'`
+}
+
 function writeEnvBlock(file, config) {
   const target = resolve(file)
   const lines = Object.entries(config)
     .filter(([, value]) => value !== undefined && value !== null && value !== '')
-    .map(([key, value]) => `${key}=${value}`)
+    .map(([key, value]) => `${key}=${quoteDotenvValue(value)}`)
   const block = [BLOCK_START, ...lines, BLOCK_END].join('\n')
 
   let text = ''
@@ -145,7 +181,12 @@ function printEnv() {
   const isWindows = process.platform === 'win32'
   for (const [key, value] of Object.entries(config)) {
     if (value === undefined || value === null || value === '') continue
-    console.log(isWindows ? `set ${key}=${value}` : `export ${key}=${value}`)
+    if (isWindows) {
+      // set "KEY=value" 形式避免 & | 等元字符被 cmd 解析；内部双引号转义为双写
+      console.log(`set "${key}=${String(value).replace(/"/g, '""')}"`)
+    } else {
+      console.log(`export ${key}=${quoteEnvValue(value)}`)
+    }
   }
 }
 
@@ -205,10 +246,12 @@ function serve(argv) {
   if (config.ARIADNE_GRAPHS_DIR) args.push('--graph-dir', config.ARIADNE_GRAPHS_DIR)
   if (config.ARIADNE_YAML) args.push('--yaml', config.ARIADNE_YAML)
 
-  const child = spawn('uvx', args, { stdio: 'inherit', env: toEnv(config) })
-  const forward = (signal) => {
-    if (!child.killed) child.kill(signal)
-  }
+  const child = spawn('uvx', args, {
+    stdio: 'inherit',
+    env: toEnv(config),
+    detached: process.platform !== 'win32',
+  })
+  const forward = (signal) => killProcessTree(child, signal)
   process.on('SIGINT', () => forward('SIGINT'))
   process.on('SIGTERM', () => forward('SIGTERM'))
   child.on('exit', (code) => process.exit(code ?? 0))

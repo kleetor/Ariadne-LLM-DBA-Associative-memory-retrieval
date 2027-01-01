@@ -1,7 +1,7 @@
 # E16 目的过滤阈值 τ 细分与分位点验证计划
 
 日期：2026-12-20
-状态：全部阶段已完成（2026-12-25）：节点级细网格/跨模型/分位点扫参 + 绝对 τ 六臂 judge + mc=1 四维 judge + 等规模 + zh15/多用户 5 维复核 + 稳定性 + 逐题阈值谱 + 汇总/图/论文同步，已归档为 **v0.5.7**（2026-12-25；预印本 DOI 10.5281/zenodo.25632829，代码/数据 DOI 10.5281/zenodo.25632841）；2027-01-01 完成低成本补充项（§14）并随 **v0.5.8** 归档（版本 DOI 见记录页）
+状态：全部阶段已完成（2026-12-25）：节点级细网格/跨模型/分位点扫参 + 绝对 τ 六臂 judge + mc=1 四维 judge + 等规模 + zh15/多用户 5 维复核 + 稳定性 + 逐题阈值谱 + 汇总/图/论文同步，已归档为 **v0.5.7**（2026-12-25；预印本 DOI 10.5281/zenodo.25632829，代码/数据 DOI 10.5281/zenodo.25632841）；2027-01-01 完成低成本补充项（§14）并随 **v0.5.8** 归档（预印本 DOI 10.5281/zenodo.25869450，代码/数据 DOI 10.5281/zenodo.25869500）
 依据：论文 v0.5.6 §6.8 / §7.4 / §7.7（三）；V5 计划 §4.8（分位点模式已实现，首轮对照）
 定位：把 E16 从“三个有效绝对阈值的单调曲线”补成“按保留率可读、可跨 embedding/图对齐、可判定拐点与同预算含义”的完整结论；不预设结果为正。
 
@@ -624,5 +624,5 @@ else:
 
 - `eval/README.md` 更新：脚本表补 `e16_quantile_compare`、`e16_tau_pct_mapping`、`e16_eqsize_abs`、`e16_dim_pairs`、全量稳定性命令；第 4 节改为“统计层/判分层入库（自 v0.5.8 起）”，明确 `context_*.json`、`_query_cache*.pkl`、`grid_node_stats*.json` 仍 gitignored。
 - E16 统计层/判分层文件强制入库并随 v0.5.8 代码/数据包发布（清单见 README 与提交记录）；汇总由 `eval/e16_fine_report.py` 生成（新增 `stability_full`、`quantile_compare`、`tau_pct_mapping`、`judge.eqsize4_m3` 字段）。
-- `.zenodo.json` 的 `related_identifiers` 增加预印本版本 DOI；README / docs README / 两稿附录 D 回填 v0.5.8 版本 DOI。
+- `.zenodo.json` 的 `related_identifiers` 增加预印本版本 DOI（v0.5.7 `25632829`、v0.5.8 `25869450`）；v0.5.8 归档：预印本 DOI **10.5281/zenodo.25869450**、代码/数据 DOI **10.5281/zenodo.25869500**（concept DOI 不变）；README / docs README / 两稿附录 D 已回填 v0.5.8 版本 DOI。
 - 第 8 项暂不做：E16 第三 judge 不补；后续版本按约定逐步移除第三 judge。

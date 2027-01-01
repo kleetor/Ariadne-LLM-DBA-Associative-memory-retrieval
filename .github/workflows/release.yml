@@ -113,7 +113,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: quickstart
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: quickstart.zip
           generate_release_notes: true

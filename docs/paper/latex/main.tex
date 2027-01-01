@@ -30,11 +30,11 @@
 Building a User-Modeling Context from a Memory Graph}
 
 \author{Siyu Chen\thanks{Corresponding author (E-mail: \texttt{chensiyu61@cqepc.edu.cn}).
-  Preprint v0.5.7: \url{https://doi.org/10.5281/zenodo.24372784} (concept DOI). Code, data, and
+  Preprint v0.5.8: \url{https://doi.org/10.5281/zenodo.24372784} (concept DOI). Code, data, and
   evaluation scripts: \url{https://doi.org/10.5281/zenodo.24372786} (concept DOI).} \\
   Chongqing Electric Power College \\
   Chongqing, China 400053}
-\date{December 2026}
+\date{January 2027}
 
 \hypersetup{
   pdftitle={Purpose-Driven Associative Retrieval: Building a User-Modeling Context from a Memory Graph},
@@ -1254,7 +1254,16 @@ comprehensibility (at .45: +.39/+.29 richness, +.39/+.33 modeling, -.26/-.17 com
 -.39/-.29 relevance for qwen/deepseek; cross-judge $\rho=.821$, ICC $=.897$, $\alpha=.818$).
 A per-query threshold spectrum gives first-active $\tau$ means of .389 (m3) and .305 (zh15), with
 only .03/.09 gaps $>0.05$ per query, so extraction-induced clusters are weak and the staircase
-comes mainly from discrete per-hop candidate sets.
+comes mainly from discrete per-hop candidate sets. Two low-cost supplementary checks (v0.5.8)
+leave the conclusions unchanged. First, at equal size (mean 11.44 nodes), adding an absolute
+$\tau=.499$ arm shows base significantly above it (total3 $+0.383$ qwen, $+0.287$ deepseek),
+while pct50 and $\tau=.499$ are statistically indistinguishable. Second, per-hop percentile is
+clearly more stable than a corpus-level percentile (same-$q$ cross-embedding keep gap
+.000--.016 vs .037--.089, with the corpus-level variant empty-stopping on 13--51/70 queries).
+On all 70 queries (three reruns) retrieval is deterministic (70/70 exact), while generation
+character similarity is .719 (base) / .758 (pct25) / .810 (pct50). A multi-point
+absolute--quantile mapping (q=5..95 step 5) shows that the zh15-equivalent absolute $\tau$ is
+.063--.080 lower than on m3 at every $q$, not only at pct50.
 
 \begin{figure}[h]
 \centering
@@ -2029,6 +2038,12 @@ short excerpts, and the data and model versions with dates.
         the relative-$\delta$ comparison, paired-bootstrap equivalence checks, and the E7 rerun
         (\path{eval/outputs/e7/stability_20261211.json}).
   \item Code, data, and prompts are released with the preprint artifact.
+  \item Version: v0.5.8, 2027-01-01. Artifact supplement: archives the E16 statistics and
+        judge-score layer; adds low-cost supplementary checks (equal-size absolute
+        $\tau=.499$ arm, multi-point absolute--quantile mapping, per-hop vs corpus-level
+        quantile comparison, full 70-query generation stability). No main-text number or
+        conclusion changed. Archived on Zenodo (version DOIs are listed on the record page;
+        concept DOI 10.5281/zenodo.24372784 / 10.5281/zenodo.24372786).
   \item Version: v0.5.7, 2026-12-25. Adds the E16 fine grid, cross-embedding, six-arm
         absolute-$\tau$ judge, per-query threshold spectrum and mc=1 percentile
         node-level/four-dimensional validation, equal-size, multi-user five-dimension and

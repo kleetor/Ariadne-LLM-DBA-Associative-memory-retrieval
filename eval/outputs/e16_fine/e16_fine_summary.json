@@ -1,0 +1,3715 @@
+{
+  "meta": {
+    "experiment": "E16 fine-grid and validation summary",
+    "date": "2027-01-01",
+    "code_commit": "9d3afc7",
+    "judges": [
+      "qwen3.8-flash",
+      "deepseek-v4-flash"
+    ],
+    "embedding": [
+      "BAAI/bge-m3",
+      "BAAI/bge-large-zh-v1.5"
+    ]
+  },
+  "decision": {
+    "default": "keep purpose_filter_threshold=0.30, percentile disabled (no active node filtering); conservative best on m3",
+    "absolute_fine_judge": "6-arm absolute tau judge (0/0.45/0.466/0.499/0.533/0.55) shows monotone total3/U decline; no interior optimum; default tau=0 best",
+    "quantile": "mc=1 fixes calibration and cross-model alignment (.214 -> .006 keep gap), but only increases relevance/comprehensibility while lowering richness/modeling and U; equal-size/multiuser/zh15 all agree; user-preference knob only",
+    "artifact_tracking": "v0.5.8: statistics/judge layer of eval/outputs/e16_fine archived in repo; context blocks, query caches and grid_node_stats stay gitignored and reproducible via eval/e16_*.py scripts"
+  },
+  "absolute_fine_node_level": {
+    "m3_selected": {
+      "0.0": {
+        "level": "0.0",
+        "n_queries": 70,
+        "n_nodes_mean": 40.9,
+        "n_nodes_median": 44.5,
+        "n_nodes_min": 7,
+        "n_nodes_max": 74,
+        "keep_rate": 1.0,
+        "pass_in": 2513,
+        "pass_out": 2513,
+        "changed_q_vs_base": 0,
+        "changed_q_vs_prev": null,
+        "jaccard_vs_base": 1.0,
+        "jaccard_vs_prev": null,
+        "rounds_mean": 4.357,
+        "rounds_in_band_mean": 4.357,
+        "band_ratio_mean": 1.0,
+        "zero_stop_q": 0,
+        "gold_recall": 0.9502,
+        "mean_out_cos": 0.5005,
+        "min_out_cos_mean": 0.4188,
+        "delta_nodes": null
+      },
+      "0.3": {
+        "level": "0.3",
+        "n_queries": 70,
+        "n_nodes_mean": 40.9,
+        "n_nodes_median": 44.5,
+        "n_nodes_min": 7,
+        "n_nodes_max": 74,
+        "keep_rate": 1.0,
+        "pass_in": 2513,
+        "pass_out": 2513,
+        "changed_q_vs_base": 0,
+        "changed_q_vs_prev": 0,
+        "jaccard_vs_base": 1.0,
+        "jaccard_vs_prev": 1.0,
+        "rounds_mean": 4.357,
+        "rounds_in_band_mean": 4.357,
+        "band_ratio_mean": 1.0,
+        "zero_stop_q": 0,
+        "gold_recall": 0.9502,
+        "mean_out_cos": 0.5005,
+        "min_out_cos_mean": 0.4188,
+        "delta_nodes": 0.0
+      },
+      "0.42": {
+        "level": "0.42",
+        "n_queries": 70,
+        "n_nodes_mean": 36.19,
+        "n_nodes_median": 38.0,
+        "n_nodes_min": 7,
+        "n_nodes_max": 67,
+        "keep_rate": 0.9487,
+        "pass_in": 2301,
+        "pass_out": 2183,
+        "changed_q_vs_base": 34,
+        "changed_q_vs_prev": 23,
+        "jaccard_vs_base": 0.9107,
+        "jaccard_vs_prev": 0.9654,
+        "rounds_mean": 4.271,
+        "rounds_in_band_mean": 4.271,
+        "band_ratio_mean": 1.0,
+        "zero_stop_q": 2,
+        "gold_recall": 0.9236,
+        "mean_out_cos": 0.5036,
+        "min_out_cos_mean": 0.4354,
+        "delta_nodes": -1.5
+      },
+      "0.45": {
+        "level": "0.45",
+        "n_queries": 70,
+        "n_nodes_mean": 29.71,
+        "n_nodes_median": 29.5,
+        "n_nodes_min": 6,
+        "n_nodes_max": 67,
+        "keep_rate": 0.8672,
+        "pass_in": 1995,
+        "pass_out": 1730,
+        "changed_q_vs_base": 57,
+        "changed_q_vs_prev": 37,
+        "jaccard_vs_base": 0.7745,
+        "jaccard_vs_prev": 0.9188,
+        "rounds_mean": 3.943,
+        "rounds_in_band_mean": 3.943,
+        "band_ratio_mean": 1.0,
+        "zero_stop_q": 4,
+        "gold_recall": 0.8839,
+        "mean_out_cos": 0.5097,
+        "min_out_cos_mean": 0.4519,
+        "delta_nodes": -2.53
+      },
+      "0.466": {
+        "level": "0.466",
+        "n_queries": 70,
+        "n_nodes_mean": 25.13,
+        "n_nodes_median": 23.5,
+        "n_nodes_min": 5,
+        "n_nodes_max": 62,
+        "keep_rate": 0.7894,
+        "pass_in": 1785,
+        "pass_out": 1409,
+        "changed_q_vs_base": 60,
+        "changed_q_vs_prev": 34,
+        "jaccard_vs_base": 0.6671,
+        "jaccard_vs_prev": 0.9453,
+        "rounds_mean": 3.557,
+        "rounds_in_band_mean": 3.557,
+        "band_ratio_mean": 1.0,
+        "zero_stop_q": 9,
+        "gold_recall": 0.8615,
+        "mean_out_cos": 0.5148,
+        "min_out_cos_mean": 0.4605,
+        "delta_nodes": -1.33
+      },
+      "0.499": {
+        "level": "0.499",
+        "n_queries": 70,
+        "n_nodes_mean": 13.89,
+        "n_nodes_median": 11.5,
+        "n_nodes_min": 5,
+        "n_nodes_max": 44,
+        "keep_rate": 0.539,
+        "pass_in": 1154,
+        "pass_out": 622,
+        "changed_q_vs_base": 69,
+        "changed_q_vs_prev": 47,
+        "jaccard_vs_base": 0.4108,
+        "jaccard_vs_prev": 0.8125,
+        "rounds_mean": 2.386,
+        "rounds_in_band_mean": 2.386,
+        "band_ratio_mean": 1.0,
+        "zero_stop_q": 27,
+        "gold_recall": 0.8042,
+        "mean_out_cos": 0.5231,
+        "min_out_cos_mean": 0.4718,
+        "delta_nodes": -4.27
+      },
+      "0.55": {
+        "level": "0.55",
+        "n_queries": 70,
+        "n_nodes_mean": 6.2,
+        "n_nodes_median": 6.0,
+        "n_nodes_min": 5,
+        "n_nodes_max": 18,
+        "keep_rate": 0.1379,
+        "pass_in": 609,
+        "pass_out": 84,
+        "changed_q_vs_base": 69,
+        "changed_q_vs_prev": 21,
+        "jaccard_vs_base": 0.2269,
+        "jaccard_vs_prev": 0.944,
+        "rounds_mean": 0.714,
+        "rounds_in_band_mean": 0.714,
+        "band_ratio_mean": 1.0,
+        "zero_stop_q": 47,
+        "gold_recall": 0.7537,
+        "mean_out_cos": 0.5261,
+        "min_out_cos_mean": 0.4761,
+        "delta_nodes": -0.51
+      },
+      "0.6": {
+        "level": "0.6",
+        "n_queries": 70,
+        "n_nodes_mean": 5.14,
+        "n_nodes_median": 5.0,
+        "n_nodes_min": 5,
+        "n_nodes_max": 8,
+        "keep_rate": 0.0181,
+        "pass_in": 554,
+        "pass_out": 10,
+        "changed_q_vs_base": 70,
+        "changed_q_vs_prev": 3,
+        "jaccard_vs_base": 0.1835,
+        "jaccard_vs_prev": 0.9902,
+        "rounds_mean": 0.114,
+        "rounds_in_band_mean": 0.114,
+        "band_ratio_mean": 1.0,
+        "zero_stop_q": 66,
+        "gold_recall": 0.7315,
+        "mean_out_cos": 0.5232,
+        "min_out_cos_mean": 0.4768,
+        "delta_nodes": -0.09
+      }
+    },
+    "zh15_selected": {
+      "0.0": {
+        "level": "0.0",
+        "n_queries": 70,
+        "n_nodes_mean": 44.91,
+        "n_nodes_median": 47.5,
+        "n_nodes_min": 6,
+        "n_nodes_max": 86,
+        "keep_rate": 1.0,
+        "pass_in": 2794,
+        "pass_out": 2794,
+        "changed_q_vs_base": 0,
+        "changed_q_vs_prev": null,
+        "jaccard_vs_base": 1.0,
+        "jaccard_vs_prev": null,
+        "rounds_mean": 4.429,
+        "rounds_in_band_mean": 4.429,
+        "band_ratio_mean": 1.0,
+        "zero_stop_q": 0,
+        "gold_recall": 0.9291,
+        "mean_out_cos": 0.4273,
+        "min_out_cos_mean": 0.3237,
+        "delta_nodes": null
+      },
+      "0.3": {
+        "level": "0.3",
+        "n_queries": 70,
+        "n_nodes_mean": 44.07,
+        "n_nodes_median": 47.5,
+        "n_nodes_min": 6,
+        "n_nodes_max": 82,
+        "keep_rate": 0.9942,
+        "pass_in": 2751,
+        "pass_out": 2735,
+        "changed_q_vs_base": 13,
+        "changed_q_vs_prev": 13,
+        "jaccard_vs_base": 0.9846,
+        "jaccard_vs_prev": 0.9846,
+        "rounds_mean": 4.429,
+        "rounds_in_band_mean": 4.429,
+        "band_ratio_mean": 1.0,
+        "zero_stop_q": 0,
+        "gold_recall": 0.9291,
+        "mean_out_cos": 0.4284,
+        "min_out_cos_mean": 0.331,
+        "delta_nodes": -0.84
+      },
+      "0.42": {
+        "level": "0.42",
+        "n_queries": 70,
+        "n_nodes_mean": 20.66,
+        "n_nodes_median": 20.0,
+        "n_nodes_min": 5,
+        "n_nodes_max": 45,
+        "keep_rate": 0.6139,
+        "pass_in": 1813,
+        "pass_out": 1113,
+        "changed_q_vs_base": 69,
+        "changed_q_vs_prev": 46,
+        "jaccard_vs_base": 0.5025,
+        "jaccard_vs_prev": 0.9033,
+        "rounds_mean": 3.657,
+        "rounds_in_band_mean": 3.629,
+        "band_ratio_mean": 0.993,
+        "zero_stop_q": 15,
+        "gold_recall": 0.8454,
+        "mean_out_cos": 0.4533,
+        "min_out_cos_mean": 0.3848,
+        "delta_nodes": -2.74
+      },
+      "0.45": {
+        "level": "0.45",
+        "n_queries": 70,
+        "n_nodes_mean": 10.3,
+        "n_nodes_median": 10.0,
+        "n_nodes_min": 5,
+        "n_nodes_max": 24,
+        "keep_rate": 0.3548,
+        "pass_in": 1088,
+        "pass_out": 386,
+        "changed_q_vs_base": 70,
+        "changed_q_vs_prev": 52,
+        "jaccard_vs_base": 0.2853,
+        "jaccard_vs_prev": 0.7879,
+        "rounds_mean": 2.314,
+        "rounds_in_band_mean": 2.271,
+        "band_ratio_mean": 0.99,
+        "zero_stop_q": 35,
+        "gold_recall": 0.8064,
+        "mean_out_cos": 0.4538,
+        "min_out_cos_mean": 0.3899,
+        "delta_nodes": -3.8
+      },
+      "0.466": {
+        "level": "0.466",
+        "n_queries": 70,
+        "n_nodes_mean": 7.93,
+        "n_nodes_median": 7.0,
+        "n_nodes_min": 5,
+        "n_nodes_max": 18,
+        "keep_rate": 0.2386,
+        "pass_in": 897,
+        "pass_out": 214,
+        "changed_q_vs_base": 70,
+        "changed_q_vs_prev": 27,
+        "jaccard_vs_base": 0.2334,
+        "jaccard_vs_prev": 0.9328,
+        "rounds_mean": 1.6,
+        "rounds_in_band_mean": 1.557,
+        "band_ratio_mean": 0.991,
+        "zero_stop_q": 45,
+        "gold_recall": 0.7661,
+        "mean_out_cos": 0.4533,
+        "min_out_cos_mean": 0.3909,
+        "delta_nodes": -0.78
+      },
+      "0.499": {
+        "level": "0.499",
+        "n_queries": 70,
+        "n_nodes_mean": 5.66,
+        "n_nodes_median": 5.0,
+        "n_nodes_min": 5,
+        "n_nodes_max": 10,
+        "keep_rate": 0.0714,
+        "pass_in": 644,
+        "pass_out": 46,
+        "changed_q_vs_base": 70,
+        "changed_q_vs_prev": 15,
+        "jaccard_vs_base": 0.1807,
+        "jaccard_vs_prev": 0.9423,
+        "rounds_mean": 0.457,
+        "rounds_in_band_mean": 0.457,
+        "band_ratio_mean": 1.0,
+        "zero_stop_q": 62,
+        "gold_recall": 0.7462,
+        "mean_out_cos": 0.4468,
+        "min_out_cos_mean": 0.3911,
+        "delta_nodes": -0.47
+      },
+      "0.55": {
+        "level": "0.55",
+        "n_queries": 70,
+        "n_nodes_mean": 5.09,
+        "n_nodes_median": 5.0,
+        "n_nodes_min": 5,
+        "n_nodes_max": 7,
+        "keep_rate": 0.0103,
+        "pass_in": 583,
+        "pass_out": 6,
+        "changed_q_vs_base": 70,
+        "changed_q_vs_prev": 1,
+        "jaccard_vs_base": 0.1643,
+        "jaccard_vs_prev": 0.9976,
+        "rounds_mean": 0.071,
+        "rounds_in_band_mean": 0.071,
+        "band_ratio_mean": 1.0,
+        "zero_stop_q": 69,
+        "gold_recall": 0.7402,
+        "mean_out_cos": 0.4419,
+        "min_out_cos_mean": 0.3911,
+        "delta_nodes": -0.01
+      },
+      "0.6": {
+        "level": "0.6",
+        "n_queries": 70,
+        "n_nodes_mean": 5.0,
+        "n_nodes_median": 5.0,
+        "n_nodes_min": 5,
+        "n_nodes_max": 5,
+        "keep_rate": 0.0,
+        "pass_in": 573,
+        "pass_out": 0,
+        "changed_q_vs_base": 70,
+        "changed_q_vs_prev": 1,
+        "jaccard_vs_base": 0.1625,
+        "jaccard_vs_prev": 0.9976,
+        "rounds_mean": 0.0,
+        "rounds_in_band_mean": 0.0,
+        "band_ratio_mean": 1.0,
+        "zero_stop_q": 70,
+        "gold_recall": 0.7338,
+        "mean_out_cos": 0.4408,
+        "min_out_cos_mean": 0.3911,
+        "delta_nodes": -0.01
+      }
+    }
+  },
+  "filtered_nodes": {
+    "0.42": {
+      "n_lost": 329,
+      "queries_with_loss": 33,
+      "gold_lost": 8,
+      "queries_losing_gold": 6,
+      "lost_high_degree_share": 0.492,
+      "lost_high_centrality_share": 0.468,
+      "lost_adjacent_to_kept_share": 0.492,
+      "lost_causal_share": 0.343
+    },
+    "0.45": {
+      "n_lost": 793,
+      "queries_with_loss": 57,
+      "gold_lost": 20,
+      "queries_losing_gold": 11,
+      "lost_high_degree_share": 0.508,
+      "lost_high_centrality_share": 0.494,
+      "lost_adjacent_to_kept_share": 0.446,
+      "lost_causal_share": 0.396
+    },
+    "0.466": {
+      "n_lost": 1100,
+      "queries_with_loss": 60,
+      "gold_lost": 29,
+      "queries_losing_gold": 15,
+      "lost_high_degree_share": 0.5,
+      "lost_high_centrality_share": 0.485,
+      "lost_adjacent_to_kept_share": 0.42,
+      "lost_causal_share": 0.393
+    },
+    "0.499": {
+      "n_lost": 1888,
+      "queries_with_loss": 69,
+      "gold_lost": 45,
+      "queries_losing_gold": 25,
+      "lost_high_degree_share": 0.502,
+      "lost_high_centrality_share": 0.512,
+      "lost_adjacent_to_kept_share": 0.315,
+      "lost_causal_share": 0.413
+    },
+    "0.533": {
+      "n_lost": 2354,
+      "queries_with_loss": 69,
+      "gold_lost": 61,
+      "queries_losing_gold": 28,
+      "lost_high_degree_share": 0.501,
+      "lost_high_centrality_share": 0.518,
+      "lost_adjacent_to_kept_share": 0.246,
+      "lost_causal_share": 0.419
+    },
+    "0.55": {
+      "n_lost": 2428,
+      "queries_with_loss": 69,
+      "gold_lost": 67,
+      "queries_losing_gold": 28,
+      "lost_high_degree_share": 0.502,
+      "lost_high_centrality_share": 0.518,
+      "lost_adjacent_to_kept_share": 0.231,
+      "lost_causal_share": 0.419
+    },
+    "0.6": {
+      "n_lost": 2502,
+      "queries_with_loss": 70,
+      "gold_lost": 76,
+      "queries_losing_gold": 31,
+      "lost_high_degree_share": 0.498,
+      "lost_high_centrality_share": 0.511,
+      "lost_adjacent_to_kept_share": 0.23,
+      "lost_causal_share": 0.419
+    }
+  },
+  "cross_embedding": {
+    "summary": {
+      "abs_same_tau_keep_gap_mean": 0.214,
+      "abs_same_tau_keep_gap_max": 0.5616,
+      "abs_same_tau_nodes_gap_mean": 6.49,
+      "abs_same_tau_nodes_gap_max": 19.41,
+      "pct_same_q_keep_gap_mean": 0.0307,
+      "pct_same_q_keep_gap_max": 0.0481,
+      "pct_same_q_nodes_gap_mean": 1.84,
+      "pct_same_q_nodes_gap_max": 3.07,
+      "pct_same_q_gold_gap_mean": 0.0153,
+      "pct_same_q_gold_gap_max": 0.0348
+    },
+    "keep_matched": [
+      {
+        "target_keep": 0.9,
+        "m3_tau": 0.44,
+        "zh_tau": 0.37,
+        "tau_diff_zh_minus_m3": -0.07,
+        "m3_actual_keep": 0.8957,
+        "zh_actual_keep": 0.866,
+        "m3_nodes": 32.24,
+        "zh_nodes": 34.81
+      },
+      {
+        "target_keep": 0.75,
+        "m3_tau": 0.48,
+        "zh_tau": 0.4,
+        "tau_diff_zh_minus_m3": -0.08,
+        "m3_actual_keep": 0.7079,
+        "zh_actual_keep": 0.742,
+        "m3_nodes": 20.93,
+        "zh_nodes": 26.86
+      },
+      {
+        "target_keep": 0.5,
+        "m3_tau": 0.51,
+        "zh_tau": 0.436,
+        "tau_diff_zh_minus_m3": -0.074,
+        "m3_actual_keep": 0.4612,
+        "zh_actual_keep": 0.4927,
+        "m3_nodes": 11.96,
+        "zh_nodes": 15.14
+      },
+      {
+        "target_keep": 0.25,
+        "m3_tau": 0.533,
+        "zh_tau": 0.466,
+        "tau_diff_zh_minus_m3": -0.067,
+        "m3_actual_keep": 0.2266,
+        "zh_actual_keep": 0.2386,
+        "m3_nodes": 7.24,
+        "zh_nodes": 7.93
+      },
+      {
+        "target_keep": 0.1,
+        "m3_tau": 0.56,
+        "zh_tau": 0.499,
+        "tau_diff_zh_minus_m3": -0.061,
+        "m3_actual_keep": 0.0952,
+        "zh_actual_keep": 0.0714,
+        "m3_nodes": 5.8,
+        "zh_nodes": 5.66
+      }
+    ],
+    "pct_selected": [
+      {
+        "q": "25",
+        "m3_nodes": 33.4,
+        "zh_nodes": 35.57,
+        "m3_keep": 0.8804,
+        "zh_keep": 0.8602,
+        "m3_changed": 45,
+        "zh_changed": 54,
+        "m3_gold": 0.9087,
+        "zh_gold": 0.906
+      },
+      {
+        "q": "50",
+        "m3_nodes": 28.86,
+        "zh_nodes": 30.6,
+        "m3_keep": 0.8308,
+        "zh_keep": 0.7937,
+        "m3_changed": 45,
+        "zh_changed": 54,
+        "m3_gold": 0.8982,
+        "zh_gold": 0.8907
+      },
+      {
+        "q": "75",
+        "m3_nodes": 23.6,
+        "zh_nodes": 25.0,
+        "m3_keep": 0.7581,
+        "zh_keep": 0.7328,
+        "m3_changed": 45,
+        "zh_changed": 54,
+        "m3_gold": 0.8801,
+        "zh_gold": 0.8578
+      },
+      {
+        "q": "95",
+        "m3_nodes": 18.07,
+        "zh_nodes": 16.23,
+        "m3_keep": 0.6499,
+        "zh_keep": 0.6137,
+        "m3_changed": 45,
+        "zh_changed": 54,
+        "m3_gold": 0.8569,
+        "zh_gold": 0.8221
+      }
+    ]
+  },
+  "threshold_behavior": {
+    "comparison": {
+      "median_cosine_mean_over_queries": {
+        "m3": 0.4985,
+        "zh15": 0.418
+      },
+      "mean_range": {
+        "m3": 0.2342,
+        "zh15": 0.2826
+      },
+      "mean_iqr": {
+        "m3": 0.0582,
+        "zh15": 0.0706
+      },
+      "first_active_tau_mean": {
+        "m3": 0.389,
+        "zh15": 0.305
+      },
+      "all_below_tau_mean": {
+        "m3": 0.615,
+        "zh15": 0.57
+      },
+      "gaps_mean": {
+        "m3": {
+          "n_gaps_gt_005_mean": 0.0286,
+          "max_gap_mean": 0.0016,
+          "mean_gap_gt_005_mean": 0.0016
+        },
+        "zh15": {
+          "n_gaps_gt_005_mean": 0.0857,
+          "max_gap_mean": 0.0054,
+          "mean_gap_gt_005_mean": 0.0054
+        }
+      }
+    },
+    "m3_aggregate": {
+      "min": 0.3849,
+      "p10": 0.4467,
+      "p25": 0.4712,
+      "p50": 0.4985,
+      "p75": 0.5294,
+      "p90": 0.5564,
+      "max": 0.6191,
+      "range": 0.2342,
+      "iqr": 0.0582
+    },
+    "zh15_aggregate": {
+      "min": 0.284,
+      "p10": 0.3517,
+      "p25": 0.3842,
+      "p50": 0.418,
+      "p75": 0.4548,
+      "p90": 0.4843,
+      "max": 0.5666,
+      "range": 0.2826,
+      "iqr": 0.0706
+    },
+    "m3_first_active_tau": {
+      "mean": 0.389,
+      "none_q": 0
+    },
+    "zh15_first_active_tau": {
+      "mean": 0.305,
+      "none_q": 0
+    },
+    "m3_gaps": {
+      "n_gaps_gt_005_mean": 0.0286,
+      "max_gap_mean": 0.0016,
+      "mean_gap_gt_005_mean": 0.0016
+    },
+    "zh15_gaps": {
+      "n_gaps_gt_005_mean": 0.0857,
+      "max_gap_mean": 0.0054,
+      "mean_gap_gt_005_mean": 0.0054
+    }
+  },
+  "percentile_sweep": {
+    "floor0.00_mc1": {
+      "m3_keep_mae": 0.0613,
+      "zh15_keep_mae": 0.0577,
+      "cross": {
+        "keep_gap_mean": 0.0062,
+        "keep_gap_max": 0.0151,
+        "node_gap_mean": 2.31,
+        "node_gap_max": 4.77,
+        "gold_gap_mean": 0.0135,
+        "gold_gap_max": 0.0242
+      }
+    },
+    "floor0.00_mc5": {
+      "m3_keep_mae": 0.1405,
+      "zh15_keep_mae": 0.1238,
+      "cross": {
+        "keep_gap_mean": 0.0176,
+        "keep_gap_max": 0.0381,
+        "node_gap_mean": 2.24,
+        "node_gap_max": 4.83,
+        "gold_gap_mean": 0.0128,
+        "gold_gap_max": 0.0216
+      }
+    },
+    "floor0.00_mc10": {
+      "m3_keep_mae": 0.3218,
+      "zh15_keep_mae": 0.291,
+      "cross": {
+        "keep_gap_mean": 0.0307,
+        "keep_gap_max": 0.0485,
+        "node_gap_mean": 1.84,
+        "node_gap_max": 3.09,
+        "gold_gap_mean": 0.0137,
+        "gold_gap_max": 0.0332
+      }
+    },
+    "floor0.00_mc20": {
+      "m3_keep_mae": 0.4917,
+      "zh15_keep_mae": 0.4711,
+      "cross": {
+        "keep_gap_mean": 0.0206,
+        "keep_gap_max": 0.0349,
+        "node_gap_mean": 2.0,
+        "node_gap_max": 3.05,
+        "gold_gap_mean": 0.0232,
+        "gold_gap_max": 0.029
+      }
+    },
+    "floor0.30_mc1": {
+      "m3_keep_mae": 0.0613,
+      "zh15_keep_mae": 0.0577,
+      "cross": {
+        "keep_gap_mean": 0.0062,
+        "keep_gap_max": 0.0151,
+        "node_gap_mean": 2.31,
+        "node_gap_max": 4.77,
+        "gold_gap_mean": 0.0135,
+        "gold_gap_max": 0.0242
+      }
+    },
+    "floor0.30_mc5": {
+      "m3_keep_mae": 0.1405,
+      "zh15_keep_mae": 0.1238,
+      "cross": {
+        "keep_gap_mean": 0.0176,
+        "keep_gap_max": 0.0381,
+        "node_gap_mean": 2.24,
+        "node_gap_max": 4.83,
+        "gold_gap_mean": 0.0128,
+        "gold_gap_max": 0.0216
+      }
+    },
+    "floor0.30_mc10": {
+      "m3_keep_mae": 0.3218,
+      "zh15_keep_mae": 0.291,
+      "cross": {
+        "keep_gap_mean": 0.0307,
+        "keep_gap_max": 0.0485,
+        "node_gap_mean": 1.84,
+        "node_gap_max": 3.09,
+        "gold_gap_mean": 0.0137,
+        "gold_gap_max": 0.0332
+      }
+    },
+    "floor0.30_mc20": {
+      "m3_keep_mae": 0.4917,
+      "zh15_keep_mae": 0.4711,
+      "cross": {
+        "keep_gap_mean": 0.0206,
+        "keep_gap_max": 0.0349,
+        "node_gap_mean": 2.0,
+        "node_gap_max": 3.05,
+        "gold_gap_mean": 0.0232,
+        "gold_gap_max": 0.029
+      }
+    }
+  },
+  "judge": {
+    "absolute_fine_6arm": {
+      "means": {
+        "qwen3.8-flash": {
+          "tau0": 4.434,
+          "tau0.45": 4.263,
+          "tau0.466": 4.005,
+          "tau0.499": 3.628,
+          "tau0.533": 3.266,
+          "tau0.55": 2.972
+        },
+        "deepseek-v4-flash": {
+          "tau0": 4.424,
+          "tau0.45": 4.277,
+          "tau0.466": 4.033,
+          "tau0.499": 3.704,
+          "tau0.533": 3.276,
+          "tau0.55": 3.11
+        }
+      },
+      "dims": {
+        "qwen3.8-flash": {
+          "tau0": {
+            "记忆丰富度": 4.87,
+            "易理解性": 3.6,
+            "用户建模度": 4.83,
+            "相关性": 2.83
+          },
+          "tau0.45": {
+            "记忆丰富度": 4.49,
+            "易理解性": 3.86,
+            "用户建模度": 4.44,
+            "相关性": 3.21
+          },
+          "tau0.466": {
+            "记忆丰富度": 3.93,
+            "易理解性": 4.19,
+            "用户建模度": 3.9,
+            "相关性": 3.9
+          },
+          "tau0.499": {
+            "记忆丰富度": 3.11,
+            "易理解性": 4.49,
+            "用户建模度": 3.29,
+            "相关性": 4.37
+          },
+          "tau0.533": {
+            "记忆丰富度": 2.37,
+            "易理解性": 4.76,
+            "用户建模度": 2.67,
+            "相关性": 4.84
+          },
+          "tau0.55": {
+            "记忆丰富度": 2.06,
+            "易理解性": 4.53,
+            "用户建模度": 2.33,
+            "相关性": 4.61
+          }
+        },
+        "deepseek-v4-flash": {
+          "tau0": {
+            "记忆丰富度": 4.87,
+            "易理解性": 3.57,
+            "用户建模度": 4.83,
+            "相关性": 2.73
+          },
+          "tau0.45": {
+            "记忆丰富度": 4.59,
+            "易理解性": 3.74,
+            "用户建模度": 4.5,
+            "相关性": 3.01
+          },
+          "tau0.466": {
+            "记忆丰富度": 4.11,
+            "易理解性": 3.99,
+            "用户建模度": 4.0,
+            "相关性": 3.53
+          },
+          "tau0.499": {
+            "记忆丰富度": 3.36,
+            "易理解性": 4.37,
+            "用户建模度": 3.39,
+            "相关性": 3.96
+          },
+          "tau0.533": {
+            "记忆丰富度": 2.53,
+            "易理解性": 4.66,
+            "用户建模度": 2.64,
+            "相关性": 4.47
+          },
+          "tau0.55": {
+            "记忆丰富度": 2.36,
+            "易理解性": 4.57,
+            "用户建模度": 2.4,
+            "相关性": 4.23
+          }
+        }
+      },
+      "utility": {
+        "qwen3.8-flash": {
+          "tau0": 4.323,
+          "tau0.45": 4.156,
+          "tau0.466": 3.94,
+          "tau0.499": 3.554,
+          "tau0.533": 3.194,
+          "tau0.55": 2.897
+        },
+        "deepseek-v4-flash": {
+          "tau0": 4.3,
+          "tau0.45": 4.161,
+          "tau0.466": 3.95,
+          "tau0.499": 3.587,
+          "tau0.533": 3.164,
+          "tau0.55": 2.966
+        }
+      },
+      "consistency": {
+        "spearman_pairs": {
+          "qwen3.8-flash vs deepseek-v4-flash": 0.8209364298578873
+        },
+        "rank_agreement": {
+          "qwen3.8-flash vs deepseek-v4-flash": {
+            "full_order": 36,
+            "top1": 52,
+            "n": 70
+          }
+        },
+        "icc2k": 0.8973610889296917,
+        "icc_F": 9.805624157784676,
+        "krippendorff_alpha_ordinal": 0.8183477967980652,
+        "n_units": 420
+      },
+      "dim_pairs": {
+        "qwen": {
+          "tau0-tau0.45": {
+            "记忆丰富度": {
+              "diff": 0.38571428571428573,
+              "ci95": [
+                0.24285714285714285,
+                0.5428571428571428
+              ],
+              "w": 22,
+              "t": 48,
+              "l": 0,
+              "p": 1.089998193981032e-05
+            },
+            "易理解性": {
+              "diff": -0.2571428571428571,
+              "ci95": [
+                -0.45714285714285713,
+                -0.04285714285714286
+              ],
+              "w": 9,
+              "t": 36,
+              "l": 25,
+              "p": 0.013826967851748584
+            },
+            "用户建模度": {
+              "diff": 0.38571428571428573,
+              "ci95": [
+                0.24285714285714285,
+                0.5428571428571428
+              ],
+              "w": 22,
+              "t": 48,
+              "l": 0,
+              "p": 1.3388035135743544e-05
+            },
+            "相关性": {
+              "diff": -0.38571428571428573,
+              "ci95": [
+                -0.6,
+                -0.18571428571428572
+              ],
+              "w": 6,
+              "t": 39,
+              "l": 25,
+              "p": 0.0007592246635732099
+            }
+          },
+          "tau0-tau0.466": {
+            "记忆丰富度": {
+              "diff": 0.9428571428571428,
+              "ci95": [
+                0.7142857142857143,
+                1.1857142857142857
+              ],
+              "w": 43,
+              "t": 27,
+              "l": 0,
+              "p": 3.5720779134752748e-09
+            },
+            "易理解性": {
+              "diff": -0.5857142857142857,
+              "ci95": [
+                -0.8,
+                -0.37142857142857144
+              ],
+              "w": 7,
+              "t": 22,
+              "l": 41,
+              "p": 9.554584032222203e-06
+            },
+            "用户建模度": {
+              "diff": 0.9285714285714286,
+              "ci95": [
+                0.7142857142857143,
+                1.1571428571428573
+              ],
+              "w": 43,
+              "t": 27,
+              "l": 0,
+              "p": 3.565860011777869e-09
+            },
+            "相关性": {
+              "diff": -1.0714285714285714,
+              "ci95": [
+                -1.3428571428571427,
+                -0.8142857142857143
+              ],
+              "w": 2,
+              "t": 24,
+              "l": 44,
+              "p": 8.736145150214568e-09
+            }
+          },
+          "tau0-tau0.499": {
+            "记忆丰富度": {
+              "diff": 1.7571428571428571,
+              "ci95": [
+                1.542857142857143,
+                1.9857142857142858
+              ],
+              "w": 64,
+              "t": 6,
+              "l": 0,
+              "p": 1.7337883396235228e-12
+            },
+            "易理解性": {
+              "diff": -0.8857142857142857,
+              "ci95": [
+                -1.1428571428571428,
+                -0.6142857142857143
+              ],
+              "w": 6,
+              "t": 19,
+              "l": 45,
+              "p": 3.809561304297116e-07
+            },
+            "用户建模度": {
+              "diff": 1.542857142857143,
+              "ci95": [
+                1.3142857142857143,
+                1.7714285714285714
+              ],
+              "w": 64,
+              "t": 5,
+              "l": 1,
+              "p": 1.859949514083198e-12
+            },
+            "相关性": {
+              "diff": -1.542857142857143,
+              "ci95": [
+                -1.8428571428571427,
+                -1.2571428571428571
+              ],
+              "w": 1,
+              "t": 16,
+              "l": 53,
+              "p": 1.777742640617053e-10
+            }
+          },
+          "tau0-tau0.533": {
+            "记忆丰富度": {
+              "diff": 2.5,
+              "ci95": [
+                2.2857142857142856,
+                2.7
+              ],
+              "w": 67,
+              "t": 3,
+              "l": 0,
+              "p": 2.452059388299495e-13
+            },
+            "易理解性": {
+              "diff": -1.1571428571428573,
+              "ci95": [
+                -1.3857142857142857,
+                -0.9285714285714286
+              ],
+              "w": 2,
+              "t": 11,
+              "l": 57,
+              "p": 1.3231439751439408e-10
+            },
+            "用户建模度": {
+              "diff": 2.157142857142857,
+              "ci95": [
+                1.9428571428571428,
+                2.3714285714285714
+              ],
+              "w": 66,
+              "t": 4,
+              "l": 0,
+              "p": 6.688463860543171e-13
+            },
+            "相关性": {
+              "diff": -2.0142857142857142,
+              "ci95": [
+                -2.2857142857142856,
+                -1.7428571428571429
+              ],
+              "w": 1,
+              "t": 8,
+              "l": 61,
+              "p": 5.6164175239742344e-12
+            }
+          },
+          "tau0-tau0.55": {
+            "记忆丰富度": {
+              "diff": 2.8142857142857145,
+              "ci95": [
+                2.6,
+                3.0142857142857142
+              ],
+              "w": 67,
+              "t": 3,
+              "l": 0,
+              "p": 2.013023585489806e-13
+            },
+            "易理解性": {
+              "diff": -0.9285714285714286,
+              "ci95": [
+                -1.2,
+                -0.6571428571428571
+              ],
+              "w": 7,
+              "t": 14,
+              "l": 49,
+              "p": 2.252048747338188e-07
+            },
+            "用户建模度": {
+              "diff": 2.5,
+              "ci95": [
+                2.2714285714285714,
+                2.7142857142857144
+              ],
+              "w": 67,
+              "t": 3,
+              "l": 0,
+              "p": 3.650917909555633e-13
+            },
+            "相关性": {
+              "diff": -1.7857142857142858,
+              "ci95": [
+                -2.085714285714286,
+                -1.5
+              ],
+              "w": 3,
+              "t": 8,
+              "l": 59,
+              "p": 1.92160713559431e-11
+            }
+          }
+        },
+        "deepseek": {
+          "tau0-tau0.45": {
+            "记忆丰富度": {
+              "diff": 0.2857142857142857,
+              "ci95": [
+                0.15714285714285714,
+                0.42857142857142855
+              ],
+              "w": 18,
+              "t": 51,
+              "l": 1,
+              "p": 0.00017665791964154468
+            },
+            "易理解性": {
+              "diff": -0.17142857142857143,
+              "ci95": [
+                -0.34285714285714286,
+                -0.014285714285714285
+              ],
+              "w": 8,
+              "t": 43,
+              "l": 19,
+              "p": 0.046978031149118075
+            },
+            "用户建模度": {
+              "diff": 0.32857142857142857,
+              "ci95": [
+                0.2,
+                0.4714285714285714
+              ],
+              "w": 20,
+              "t": 49,
+              "l": 1,
+              "p": 7.6000119051734e-05
+            },
+            "相关性": {
+              "diff": -0.2857142857142857,
+              "ci95": [
+                -0.4714285714285714,
+                -0.11428571428571428
+              ],
+              "w": 5,
+              "t": 46,
+              "l": 19,
+              "p": 0.004489024992184234
+            }
+          },
+          "tau0-tau0.466": {
+            "记忆丰富度": {
+              "diff": 0.7571428571428571,
+              "ci95": [
+                0.5428571428571428,
+                0.9857142857142858
+              ],
+              "w": 39,
+              "t": 30,
+              "l": 1,
+              "p": 1.8940973158373127e-08
+            },
+            "易理解性": {
+              "diff": -0.4142857142857143,
+              "ci95": [
+                -0.6142857142857143,
+                -0.18571428571428572
+              ],
+              "w": 4,
+              "t": 33,
+              "l": 33,
+              "p": 0.00020919525337609207
+            },
+            "用户建模度": {
+              "diff": 0.8285714285714286,
+              "ci95": [
+                0.6142857142857143,
+                1.0571428571428572
+              ],
+              "w": 39,
+              "t": 31,
+              "l": 0,
+              "p": 1.3668032579015162e-08
+            },
+            "相关性": {
+              "diff": -0.8,
+              "ci95": [
+                -1.0285714285714285,
+                -0.5857142857142857
+              ],
+              "w": 1,
+              "t": 33,
+              "l": 36,
+              "p": 1.2807669196228169e-07
+            }
+          },
+          "tau0-tau0.499": {
+            "记忆丰富度": {
+              "diff": 1.5142857142857142,
+              "ci95": [
+                1.3,
+                1.7285714285714286
+              ],
+              "w": 60,
+              "t": 10,
+              "l": 0,
+              "p": 6.472826094887816e-12
+            },
+            "易理解性": {
+              "diff": -0.8,
+              "ci95": [
+                -0.9857142857142858,
+                -0.6
+              ],
+              "w": 3,
+              "t": 23,
+              "l": 44,
+              "p": 1.2753192976559009e-08
+            },
+            "用户建模度": {
+              "diff": 1.4428571428571428,
+              "ci95": [
+                1.2285714285714286,
+                1.6571428571428573
+              ],
+              "w": 59,
+              "t": 11,
+              "l": 0,
+              "p": 8.782972571925507e-12
+            },
+            "相关性": {
+              "diff": -1.2285714285714286,
+              "ci95": [
+                -1.4857142857142858,
+                -0.9714285714285714
+              ],
+              "w": 2,
+              "t": 19,
+              "l": 49,
+              "p": 2.267109760263725e-09
+            }
+          },
+          "tau0-tau0.533": {
+            "记忆丰富度": {
+              "diff": 2.342857142857143,
+              "ci95": [
+                2.1285714285714286,
+                2.5428571428571427
+              ],
+              "w": 67,
+              "t": 3,
+              "l": 0,
+              "p": 3.522624114489886e-13
+            },
+            "易理解性": {
+              "diff": -1.0857142857142856,
+              "ci95": [
+                -1.2857142857142858,
+                -0.8571428571428571
+              ],
+              "w": 1,
+              "t": 12,
+              "l": 57,
+              "p": 1.7064530419888783e-10
+            },
+            "用户建模度": {
+              "diff": 2.1857142857142855,
+              "ci95": [
+                1.9714285714285715,
+                2.4
+              ],
+              "w": 66,
+              "t": 4,
+              "l": 0,
+              "p": 6.271792126628284e-13
+            },
+            "相关性": {
+              "diff": -1.7428571428571429,
+              "ci95": [
+                -2.0142857142857142,
+                -1.457142857142857
+              ],
+              "w": 5,
+              "t": 6,
+              "l": 59,
+              "p": 1.4425432678914126e-11
+            }
+          },
+          "tau0-tau0.55": {
+            "记忆丰富度": {
+              "diff": 2.5142857142857142,
+              "ci95": [
+                2.2857142857142856,
+                2.7285714285714286
+              ],
+              "w": 67,
+              "t": 3,
+              "l": 0,
+              "p": 3.2694375862650905e-13
+            },
+            "易理解性": {
+              "diff": -1.0,
+              "ci95": [
+                -1.2,
+                -0.8
+              ],
+              "w": 2,
+              "t": 17,
+              "l": 51,
+              "p": 3.965299691632168e-10
+            },
+            "用户建模度": {
+              "diff": 2.4285714285714284,
+              "ci95": [
+                2.2142857142857144,
+                2.6285714285714286
+              ],
+              "w": 67,
+              "t": 3,
+              "l": 0,
+              "p": 2.3990371719436094e-13
+            },
+            "相关性": {
+              "diff": -1.5,
+              "ci95": [
+                -1.7714285714285714,
+                -1.2285714285714286
+              ],
+              "w": 5,
+              "t": 8,
+              "l": 57,
+              "p": 1.1314378457480725e-10
+            }
+          }
+        }
+      }
+    },
+    "mc1_natural_m3": {
+      "means": {
+        "qwen3.8-flash": {
+          "base": 4.31,
+          "pct25": 4.147,
+          "pct50": 3.794,
+          "pct75": 3.271
+        },
+        "deepseek-v4-flash": {
+          "base": 4.352,
+          "pct25": 4.191,
+          "pct50": 3.88,
+          "pct75": 3.381
+        }
+      },
+      "dims": {
+        "qwen3.8-flash": {
+          "base": {
+            "记忆丰富度": 4.84,
+            "易理解性": 3.37,
+            "用户建模度": 4.71,
+            "相关性": 2.51
+          },
+          "pct25": {
+            "记忆丰富度": 4.06,
+            "易理解性": 4.37,
+            "用户建模度": 4.01,
+            "相关性": 4.07
+          },
+          "pct50": {
+            "记忆丰富度": 3.39,
+            "易理解性": 4.54,
+            "用户建模度": 3.46,
+            "相关性": 4.5
+          },
+          "pct75": {
+            "记忆丰富度": 2.49,
+            "易理解性": 4.67,
+            "用户建模度": 2.66,
+            "相关性": 4.64
+          }
+        },
+        "deepseek-v4-flash": {
+          "base": {
+            "记忆丰富度": 4.89,
+            "易理解性": 3.47,
+            "用户建模度": 4.7,
+            "相关性": 2.53
+          },
+          "pct25": {
+            "记忆丰富度": 4.27,
+            "易理解性": 4.09,
+            "用户建模度": 4.21,
+            "相关性": 3.64
+          },
+          "pct50": {
+            "记忆丰富度": 3.64,
+            "易理解性": 4.34,
+            "用户建模度": 3.66,
+            "相关性": 3.97
+          },
+          "pct75": {
+            "记忆丰富度": 2.81,
+            "易理解性": 4.51,
+            "用户建模度": 2.81,
+            "相关性": 4.34
+          }
+        }
+      },
+      "utility": {
+        "qwen3.8-flash": {
+          "base": 4.191,
+          "pct25": 4.079,
+          "pct50": 3.746,
+          "pct75": 3.187
+        },
+        "deepseek-v4-flash": {
+          "base": 4.217,
+          "pct25": 4.11,
+          "pct50": 3.783,
+          "pct75": 3.29
+        }
+      },
+      "consistency": {
+        "spearman_pairs": {
+          "qwen3.8-flash vs deepseek-v4-flash": 0.7441048841884145
+        },
+        "rank_agreement": {
+          "qwen3.8-flash vs deepseek-v4-flash": {
+            "full_order": 38,
+            "top1": 52,
+            "n": 70
+          }
+        },
+        "icc2k": 0.8445726970822562,
+        "icc_F": 6.588580629037624,
+        "krippendorff_alpha_ordinal": 0.7285472407292909,
+        "n_units": 280
+      },
+      "dim_pairs": {
+        "qwen": {
+          "base-pct25": {
+            "记忆丰富度": {
+              "diff": 0.7857142857142857,
+              "ci95": [
+                0.6142857142857143,
+                0.9571428571428572
+              ],
+              "w": 49,
+              "t": 19,
+              "l": 2,
+              "p": 2.356794550589928e-10
+            },
+            "易理解性": {
+              "diff": -1.0,
+              "ci95": [
+                -1.2142857142857142,
+                -0.7857142857142857
+              ],
+              "w": 6,
+              "t": 6,
+              "l": 58,
+              "p": 1.0699721127319574e-09
+            },
+            "用户建模度": {
+              "diff": 0.7,
+              "ci95": [
+                0.5285714285714286,
+                0.8714285714285714
+              ],
+              "w": 46,
+              "t": 20,
+              "l": 4,
+              "p": 7.915805731778501e-09
+            },
+            "相关性": {
+              "diff": -1.5571428571428572,
+              "ci95": [
+                -1.8,
+                -1.3285714285714285
+              ],
+              "w": 1,
+              "t": 8,
+              "l": 61,
+              "p": 6.9696632949349016e-12
+            }
+          },
+          "base-pct50": {
+            "记忆丰富度": {
+              "diff": 1.457142857142857,
+              "ci95": [
+                1.2714285714285714,
+                1.6428571428571428
+              ],
+              "w": 66,
+              "t": 2,
+              "l": 2,
+              "p": 1.005748987538597e-12
+            },
+            "易理解性": {
+              "diff": -1.1714285714285715,
+              "ci95": [
+                -1.3857142857142857,
+                -0.9428571428571428
+              ],
+              "w": 5,
+              "t": 5,
+              "l": 60,
+              "p": 2.153112775981092e-10
+            },
+            "用户建模度": {
+              "diff": 1.2571428571428571,
+              "ci95": [
+                1.0714285714285714,
+                1.4428571428571428
+              ],
+              "w": 64,
+              "t": 3,
+              "l": 3,
+              "p": 3.395298130868734e-12
+            },
+            "相关性": {
+              "diff": -1.9857142857142858,
+              "ci95": [
+                -2.2285714285714286,
+                -1.7285714285714286
+              ],
+              "w": 1,
+              "t": 6,
+              "l": 63,
+              "p": 2.525304748261683e-12
+            }
+          },
+          "base-pct75": {
+            "记忆丰富度": {
+              "diff": 2.357142857142857,
+              "ci95": [
+                2.142857142857143,
+                2.557142857142857
+              ],
+              "w": 67,
+              "t": 1,
+              "l": 2,
+              "p": 1.7935316070315355e-13
+            },
+            "易理解性": {
+              "diff": -1.3,
+              "ci95": [
+                -1.5,
+                -1.1
+              ],
+              "w": 2,
+              "t": 7,
+              "l": 61,
+              "p": 7.919188126335263e-12
+            },
+            "用户建模度": {
+              "diff": 2.057142857142857,
+              "ci95": [
+                1.8285714285714285,
+                2.2714285714285714
+              ],
+              "w": 64,
+              "t": 4,
+              "l": 2,
+              "p": 8.753835522712093e-13
+            },
+            "相关性": {
+              "diff": -2.1285714285714286,
+              "ci95": [
+                -2.3714285714285714,
+                -1.8714285714285714
+              ],
+              "w": 0,
+              "t": 7,
+              "l": 63,
+              "p": 1.9760002011464087e-12
+            }
+          }
+        },
+        "deepseek": {
+          "base-pct25": {
+            "记忆丰富度": {
+              "diff": 0.6142857142857143,
+              "ci95": [
+                0.4857142857142857,
+                0.7571428571428571
+              ],
+              "w": 41,
+              "t": 28,
+              "l": 1,
+              "p": 1.8952397831179113e-09
+            },
+            "易理解性": {
+              "diff": -0.6142857142857143,
+              "ci95": [
+                -0.7857142857142857,
+                -0.44285714285714284
+              ],
+              "w": 3,
+              "t": 27,
+              "l": 40,
+              "p": 4.6941151735523345e-08
+            },
+            "用户建模度": {
+              "diff": 0.4857142857142857,
+              "ci95": [
+                0.34285714285714286,
+                0.6285714285714286
+              ],
+              "w": 32,
+              "t": 37,
+              "l": 1,
+              "p": 1.7186400354520098e-07
+            },
+            "相关性": {
+              "diff": -1.1142857142857143,
+              "ci95": [
+                -1.3428571428571427,
+                -0.9
+              ],
+              "w": 1,
+              "t": 19,
+              "l": 50,
+              "p": 4.279189306929477e-10
+            }
+          },
+          "base-pct50": {
+            "记忆丰富度": {
+              "diff": 1.2428571428571429,
+              "ci95": [
+                1.1,
+                1.3857142857142857
+              ],
+              "w": 63,
+              "t": 7,
+              "l": 0,
+              "p": 7.678237952681463e-13
+            },
+            "易理解性": {
+              "diff": -0.8714285714285714,
+              "ci95": [
+                -1.0571428571428572,
+                -0.6857142857142857
+              ],
+              "w": 2,
+              "t": 20,
+              "l": 48,
+              "p": 1.1592669675157198e-09
+            },
+            "用户建模度": {
+              "diff": 1.042857142857143,
+              "ci95": [
+                0.8714285714285714,
+                1.2142857142857142
+              ],
+              "w": 53,
+              "t": 17,
+              "l": 0,
+              "p": 4.67302985907065e-11
+            },
+            "相关性": {
+              "diff": -1.4428571428571428,
+              "ci95": [
+                -1.6857142857142857,
+                -1.2
+              ],
+              "w": 1,
+              "t": 14,
+              "l": 55,
+              "p": 5.994840207588692e-11
+            }
+          },
+          "base-pct75": {
+            "记忆丰富度": {
+              "diff": 2.0714285714285716,
+              "ci95": [
+                1.9,
+                2.242857142857143
+              ],
+              "w": 67,
+              "t": 3,
+              "l": 0,
+              "p": 1.8550549399999013e-13
+            },
+            "易理解性": {
+              "diff": -1.042857142857143,
+              "ci95": [
+                -1.2571428571428571,
+                -0.8
+              ],
+              "w": 3,
+              "t": 11,
+              "l": 56,
+              "p": 6.935728613095576e-10
+            },
+            "用户建模度": {
+              "diff": 1.8857142857142857,
+              "ci95": [
+                1.6857142857142857,
+                2.0714285714285716
+              ],
+              "w": 66,
+              "t": 4,
+              "l": 0,
+              "p": 5.642194612500796e-13
+            },
+            "相关性": {
+              "diff": -1.8142857142857143,
+              "ci95": [
+                -2.057142857142857,
+                -1.5571428571428572
+              ],
+              "w": 1,
+              "t": 9,
+              "l": 60,
+              "p": 8.285875237262044e-12
+            }
+          }
+        }
+      }
+    },
+    "mc1_equal_size_m3": {
+      "means": {
+        "qwen3.8-flash": {
+          "base": 4.262,
+          "pct25": 4.156,
+          "pct50": 3.927
+        },
+        "deepseek-v4-flash": {
+          "base": 4.177,
+          "pct25": 4.042,
+          "pct50": 3.938
+        }
+      },
+      "dims": {
+        "qwen3.8-flash": {
+          "base": {
+            "记忆丰富度": 4.46,
+            "易理解性": 4.01,
+            "用户建模度": 4.31,
+            "相关性": 3.7
+          },
+          "pct25": {
+            "记忆丰富度": 3.99,
+            "易理解性": 4.53,
+            "用户建模度": 3.96,
+            "相关性": 3.97
+          },
+          "pct50": {
+            "记忆丰富度": 3.64,
+            "易理解性": 4.51,
+            "用户建模度": 3.63,
+            "相关性": 4.19
+          }
+        },
+        "deepseek-v4-flash": {
+          "base": {
+            "记忆丰富度": 4.39,
+            "易理解性": 3.94,
+            "用户建模度": 4.2,
+            "相关性": 3.51
+          },
+          "pct25": {
+            "记忆丰富度": 4.0,
+            "易理解性": 4.17,
+            "用户建模度": 3.96,
+            "相关性": 3.71
+          },
+          "pct50": {
+            "记忆丰富度": 3.8,
+            "易理解性": 4.24,
+            "用户建模度": 3.77,
+            "相关性": 3.97
+          }
+        }
+      },
+      "utility": {
+        "qwen3.8-flash": {
+          "base": 4.219,
+          "pct25": 4.029,
+          "pct50": 3.834
+        },
+        "deepseek-v4-flash": {
+          "base": 4.111,
+          "pct25": 3.947,
+          "pct50": 3.87
+        }
+      },
+      "consistency": {
+        "spearman_pairs": {
+          "qwen3.8-flash vs deepseek-v4-flash": 0.5487217890293367
+        },
+        "rank_agreement": {
+          "qwen3.8-flash vs deepseek-v4-flash": {
+            "full_order": 42,
+            "top1": 51,
+            "n": 70
+          }
+        },
+        "icc2k": 0.6502742280306854,
+        "icc_F": 2.88070678953956,
+        "krippendorff_alpha_ordinal": 0.5181603797996861,
+        "n_units": 210
+      },
+      "dim_pairs": {
+        "qwen": {
+          "base-pct25": {
+            "记忆丰富度": {
+              "diff": 0.4714285714285714,
+              "ci95": [
+                0.2714285714285714,
+                0.6714285714285714
+              ],
+              "w": 31,
+              "t": 35,
+              "l": 4,
+              "p": 8.812444770624556e-05
+            },
+            "易理解性": {
+              "diff": -0.5142857142857142,
+              "ci95": [
+                -0.7142857142857143,
+                -0.3
+              ],
+              "w": 7,
+              "t": 24,
+              "l": 39,
+              "p": 9.31317151405823e-06
+            },
+            "用户建模度": {
+              "diff": 0.35714285714285715,
+              "ci95": [
+                0.15714285714285714,
+                0.5571428571428572
+              ],
+              "w": 28,
+              "t": 33,
+              "l": 9,
+              "p": 0.0014705119530062658
+            },
+            "相关性": {
+              "diff": -0.2714285714285714,
+              "ci95": [
+                -0.6142857142857143,
+                0.1
+              ],
+              "w": 13,
+              "t": 27,
+              "l": 30,
+              "p": 0.10789432432347332
+            }
+          },
+          "base-pct50": {
+            "记忆丰富度": {
+              "diff": 0.8142857142857143,
+              "ci95": [
+                0.5857142857142857,
+                1.0285714285714285
+              ],
+              "w": 51,
+              "t": 11,
+              "l": 8,
+              "p": 6.525822110707944e-08
+            },
+            "易理解性": {
+              "diff": -0.5,
+              "ci95": [
+                -0.7857142857142857,
+                -0.21428571428571427
+              ],
+              "w": 14,
+              "t": 16,
+              "l": 40,
+              "p": 0.0018692075815222899
+            },
+            "用户建模度": {
+              "diff": 0.6857142857142857,
+              "ci95": [
+                0.4714285714285714,
+                0.8857142857142857
+              ],
+              "w": 49,
+              "t": 11,
+              "l": 10,
+              "p": 7.489168359419417e-07
+            },
+            "相关性": {
+              "diff": -0.4857142857142857,
+              "ci95": [
+                -0.8428571428571429,
+                -0.11428571428571428
+              ],
+              "w": 17,
+              "t": 19,
+              "l": 34,
+              "p": 0.011762226177948823
+            }
+          }
+        },
+        "deepseek": {
+          "base-pct25": {
+            "记忆丰富度": {
+              "diff": 0.38571428571428573,
+              "ci95": [
+                0.22857142857142856,
+                0.5428571428571428
+              ],
+              "w": 26,
+              "t": 41,
+              "l": 3,
+              "p": 2.7559022665028117e-05
+            },
+            "易理解性": {
+              "diff": -0.22857142857142856,
+              "ci95": [
+                -0.38571428571428573,
+                -0.07142857142857142
+              ],
+              "w": 7,
+              "t": 43,
+              "l": 20,
+              "p": 0.007571799968654937
+            },
+            "用户建模度": {
+              "diff": 0.24285714285714285,
+              "ci95": [
+                0.07142857142857142,
+                0.4142857142857143
+              ],
+              "w": 23,
+              "t": 38,
+              "l": 9,
+              "p": 0.007815569381540582
+            },
+            "相关性": {
+              "diff": -0.2,
+              "ci95": [
+                -0.42857142857142855,
+                0.02857142857142857
+              ],
+              "w": 11,
+              "t": 40,
+              "l": 19,
+              "p": 0.09217268925760976
+            }
+          },
+          "base-pct50": {
+            "记忆丰富度": {
+              "diff": 0.5857142857142857,
+              "ci95": [
+                0.44285714285714284,
+                0.7285714285714285
+              ],
+              "w": 41,
+              "t": 26,
+              "l": 3,
+              "p": 1.9004489925659247e-08
+            },
+            "易理解性": {
+              "diff": -0.3,
+              "ci95": [
+                -0.5285714285714286,
+                -0.07142857142857142
+              ],
+              "w": 10,
+              "t": 31,
+              "l": 29,
+              "p": 0.00510945804272207
+            },
+            "用户建模度": {
+              "diff": 0.42857142857142855,
+              "ci95": [
+                0.2714285714285714,
+                0.5857142857142857
+              ],
+              "w": 33,
+              "t": 32,
+              "l": 5,
+              "p": 6.194104529474288e-06
+            },
+            "相关性": {
+              "diff": -0.45714285714285713,
+              "ci95": [
+                -0.7142857142857143,
+                -0.2
+              ],
+              "w": 10,
+              "t": 29,
+              "l": 31,
+              "p": 0.0014575725790510407
+            }
+          }
+        }
+      }
+    },
+    "mc1_zh15": {
+      "means": {
+        "qwen3.8-flash": {
+          "base": 4.301,
+          "pct25": 4.261,
+          "pct50": 3.894,
+          "pct75": 3.324
+        },
+        "deepseek-v4-flash": {
+          "base": 4.277,
+          "pct25": 4.204,
+          "pct50": 3.952,
+          "pct75": 3.452
+        }
+      },
+      "dims": {
+        "qwen3.8-flash": {
+          "base": {
+            "记忆丰富度": 4.43,
+            "易理解性": 4.1,
+            "用户建模度": 4.37,
+            "相关性": 3.64
+          },
+          "pct25": {
+            "记忆丰富度": 4.19,
+            "易理解性": 4.41,
+            "用户建模度": 4.19,
+            "相关性": 3.86
+          },
+          "pct50": {
+            "记忆丰富度": 3.69,
+            "易理解性": 4.33,
+            "用户建模度": 3.67,
+            "相关性": 3.87
+          },
+          "pct75": {
+            "记忆丰富度": 2.71,
+            "易理解性": 4.46,
+            "用户建模度": 2.8,
+            "相关性": 4.2
+          }
+        },
+        "deepseek-v4-flash": {
+          "base": {
+            "记忆丰富度": 4.54,
+            "易理解性": 4.03,
+            "用户建模度": 4.26,
+            "相关性": 3.37
+          },
+          "pct25": {
+            "记忆丰富度": 4.34,
+            "易理解性": 4.09,
+            "用户建模度": 4.19,
+            "相关性": 3.59
+          },
+          "pct50": {
+            "记忆丰富度": 3.91,
+            "易理解性": 4.11,
+            "用户建模度": 3.83,
+            "相关性": 3.61
+          },
+          "pct75": {
+            "记忆丰富度": 2.94,
+            "易理解性": 4.41,
+            "用户建模度": 3.0,
+            "相关性": 3.99
+          }
+        }
+      },
+      "utility": {
+        "qwen3.8-flash": {
+          "base": 4.221,
+          "pct25": 4.143,
+          "pct50": 3.783,
+          "pct75": 3.211
+        },
+        "deepseek-v4-flash": {
+          "base": 4.171,
+          "pct25": 4.119,
+          "pct50": 3.849,
+          "pct75": 3.316
+        }
+      },
+      "consistency": {
+        "spearman_pairs": {
+          "qwen3.8-flash vs deepseek-v4-flash": 0.774399515428779
+        },
+        "rank_agreement": {
+          "qwen3.8-flash vs deepseek-v4-flash": {
+            "full_order": 41,
+            "top1": 59,
+            "n": 70
+          }
+        },
+        "icc2k": 0.8628115439036085,
+        "icc_F": 7.293070249651808,
+        "krippendorff_alpha_ordinal": 0.7532335152784998,
+        "n_units": 280
+      }
+    },
+    "eqsize4_m3": {
+      "means": {
+        "qwen3.8-flash": {
+          "base": 4.176,
+          "pct25": 4.037,
+          "pct50": 3.87,
+          "tau0.499": 3.794
+        },
+        "deepseek-v4-flash": {
+          "base": 4.143,
+          "pct25": 4.062,
+          "pct50": 3.918,
+          "tau0.499": 3.856
+        }
+      },
+      "dims": {
+        "qwen3.8-flash": {
+          "base": {
+            "记忆丰富度": 4.24,
+            "易理解性": 4.17,
+            "用户建模度": 4.11,
+            "相关性": 3.84
+          },
+          "pct25": {
+            "记忆丰富度": 3.84,
+            "易理解性": 4.46,
+            "用户建模度": 3.81,
+            "相关性": 3.86
+          },
+          "pct50": {
+            "记忆丰富度": 3.56,
+            "易理解性": 4.46,
+            "用户建模度": 3.6,
+            "相关性": 3.77
+          },
+          "tau0.499": {
+            "记忆丰富度": 3.39,
+            "易理解性": 4.53,
+            "用户建模度": 3.47,
+            "相关性": 4.04
+          }
+        },
+        "deepseek-v4-flash": {
+          "base": {
+            "记忆丰富度": 4.26,
+            "易理解性": 4.09,
+            "用户建模度": 4.09,
+            "相关性": 3.51
+          },
+          "pct25": {
+            "记忆丰富度": 4.06,
+            "易理解性": 4.17,
+            "用户建模度": 3.96,
+            "相关性": 3.56
+          },
+          "pct50": {
+            "记忆丰富度": 3.83,
+            "易理解性": 4.14,
+            "用户建模度": 3.79,
+            "相关性": 3.67
+          },
+          "tau0.499": {
+            "记忆丰富度": 3.69,
+            "易理解性": 4.21,
+            "用户建模度": 3.67,
+            "相关性": 3.89
+          }
+        }
+      },
+      "utility": {
+        "qwen3.8-flash": {
+          "base": 4.117,
+          "pct25": 3.899,
+          "pct50": 3.703,
+          "tau0.499": 3.657
+        },
+        "deepseek-v4-flash": {
+          "base": 4.04,
+          "pct25": 3.939,
+          "pct50": 3.816,
+          "tau0.499": 3.774
+        }
+      },
+      "consistency": {
+        "spearman_pairs": {
+          "qwen3.8-flash vs deepseek-v4-flash": 0.5845954438207792
+        },
+        "rank_agreement": {
+          "qwen3.8-flash vs deepseek-v4-flash": {
+            "full_order": 32,
+            "top1": 45,
+            "n": 70
+          }
+        },
+        "icc2k": 0.7599262398948603,
+        "icc_F": 4.16346948944965,
+        "krippendorff_alpha_ordinal": 0.5680962394407381,
+        "n_units": 280
+      },
+      "dim_pairs": {
+        "qwen": {
+          "base-pct25": {
+            "记忆丰富度": {
+              "diff": 0.4,
+              "ci95": [
+                0.2,
+                0.6
+              ],
+              "w": 28,
+              "t": 34,
+              "l": 8,
+              "p": 0.00040211820342924315
+            },
+            "易理解性": {
+              "diff": -0.2857142857142857,
+              "ci95": [
+                -0.4857142857142857,
+                -0.08571428571428572
+              ],
+              "w": 9,
+              "t": 35,
+              "l": 26,
+              "p": 0.01005560463365445
+            },
+            "用户建模度": {
+              "diff": 0.3,
+              "ci95": [
+                0.08571428571428572,
+                0.5142857142857142
+              ],
+              "w": 28,
+              "t": 29,
+              "l": 13,
+              "p": 0.010639411273977656
+            },
+            "相关性": {
+              "diff": -0.014285714285714285,
+              "ci95": [
+                -0.32857142857142857,
+                0.3142857142857143
+              ],
+              "w": 17,
+              "t": 30,
+              "l": 23,
+              "p": 0.7452157050284375
+            }
+          },
+          "base-pct50": {
+            "记忆丰富度": {
+              "diff": 0.6857142857142857,
+              "ci95": [
+                0.4714285714285714,
+                0.9142857142857143
+              ],
+              "w": 39,
+              "t": 24,
+              "l": 7,
+              "p": 1.197846844934603e-06
+            },
+            "易理解性": {
+              "diff": -0.2857142857142857,
+              "ci95": [
+                -0.4714285714285714,
+                -0.1
+              ],
+              "w": 9,
+              "t": 37,
+              "l": 24,
+              "p": 0.004507465866700282
+            },
+            "用户建模度": {
+              "diff": 0.5142857142857142,
+              "ci95": [
+                0.2857142857142857,
+                0.7428571428571429
+              ],
+              "w": 38,
+              "t": 20,
+              "l": 12,
+              "p": 0.00012719970622916132
+            },
+            "相关性": {
+              "diff": 0.07142857142857142,
+              "ci95": [
+                -0.3,
+                0.45714285714285713
+              ],
+              "w": 23,
+              "t": 24,
+              "l": 23,
+              "p": 0.8806127432599262
+            }
+          },
+          "base-tau0.499": {
+            "记忆丰富度": {
+              "diff": 0.8571428571428571,
+              "ci95": [
+                0.6285714285714286,
+                1.0857142857142856
+              ],
+              "w": 47,
+              "t": 18,
+              "l": 5,
+              "p": 1.4688392461639906e-08
+            },
+            "易理解性": {
+              "diff": -0.35714285714285715,
+              "ci95": [
+                -0.5714285714285714,
+                -0.14285714285714285
+              ],
+              "w": 10,
+              "t": 29,
+              "l": 31,
+              "p": 0.0026300678207644445
+            },
+            "用户建模度": {
+              "diff": 0.6428571428571429,
+              "ci95": [
+                0.38571428571428573,
+                0.8857142857142857
+              ],
+              "w": 46,
+              "t": 14,
+              "l": 10,
+              "p": 8.338382708099126e-06
+            },
+            "相关性": {
+              "diff": -0.2,
+              "ci95": [
+                -0.5714285714285714,
+                0.17142857142857143
+              ],
+              "w": 21,
+              "t": 21,
+              "l": 28,
+              "p": 0.2457058079029918
+            }
+          },
+          "pct25-pct50": {
+            "记忆丰富度": {
+              "diff": 0.2857142857142857,
+              "ci95": [
+                0.1,
+                0.4714285714285714
+              ],
+              "w": 23,
+              "t": 40,
+              "l": 7,
+              "p": 0.004899749426077758
+            },
+            "易理解性": {
+              "diff": 0.0,
+              "ci95": [
+                -0.17142857142857143,
+                0.18571428571428572
+              ],
+              "w": 11,
+              "t": 48,
+              "l": 11,
+              "p": 1.0
+            },
+            "用户建模度": {
+              "diff": 0.21428571428571427,
+              "ci95": [
+                0.02857142857142857,
+                0.4
+              ],
+              "w": 22,
+              "t": 38,
+              "l": 10,
+              "p": 0.02904902216194057
+            },
+            "相关性": {
+              "diff": 0.08571428571428572,
+              "ci95": [
+                -0.22857142857142856,
+                0.4
+              ],
+              "w": 18,
+              "t": 38,
+              "l": 14,
+              "p": 0.6156841653627756
+            }
+          },
+          "pct25-tau0.499": {
+            "记忆丰富度": {
+              "diff": 0.45714285714285713,
+              "ci95": [
+                0.22857142857142856,
+                0.6714285714285714
+              ],
+              "w": 34,
+              "t": 27,
+              "l": 9,
+              "p": 0.0003308698714770442
+            },
+            "易理解性": {
+              "diff": -0.07142857142857142,
+              "ci95": [
+                -0.2571428571428571,
+                0.11428571428571428
+              ],
+              "w": 15,
+              "t": 34,
+              "l": 21,
+              "p": 0.46490495757755734
+            },
+            "用户建模度": {
+              "diff": 0.34285714285714286,
+              "ci95": [
+                0.11428571428571428,
+                0.5714285714285714
+              ],
+              "w": 29,
+              "t": 31,
+              "l": 10,
+              "p": 0.006242801847848444
+            },
+            "相关性": {
+              "diff": -0.18571428571428572,
+              "ci95": [
+                -0.5,
+                0.12857142857142856
+              ],
+              "w": 16,
+              "t": 35,
+              "l": 19,
+              "p": 0.23237581092735315
+            }
+          },
+          "pct50-tau0.499": {
+            "记忆丰富度": {
+              "diff": 0.17142857142857143,
+              "ci95": [
+                -0.04285714285714286,
+                0.38571428571428573
+              ],
+              "w": 25,
+              "t": 31,
+              "l": 14,
+              "p": 0.1317501098842487
+            },
+            "易理解性": {
+              "diff": -0.07142857142857142,
+              "ci95": [
+                -0.2571428571428571,
+                0.11428571428571428
+              ],
+              "w": 14,
+              "t": 36,
+              "l": 20,
+              "p": 0.4554379702350355
+            },
+            "用户建模度": {
+              "diff": 0.12857142857142856,
+              "ci95": [
+                -0.1,
+                0.35714285714285715
+              ],
+              "w": 23,
+              "t": 33,
+              "l": 14,
+              "p": 0.3505188932865285
+            },
+            "相关性": {
+              "diff": -0.2714285714285714,
+              "ci95": [
+                -0.5857142857142857,
+                0.04285714285714286
+              ],
+              "w": 14,
+              "t": 33,
+              "l": 23,
+              "p": 0.10424180575985816
+            }
+          }
+        },
+        "deepseek": {
+          "base-pct25": {
+            "记忆丰富度": {
+              "diff": 0.2,
+              "ci95": [
+                0.05714285714285714,
+                0.35714285714285715
+              ],
+              "w": 16,
+              "t": 49,
+              "l": 5,
+              "p": 0.01234347087000309
+            },
+            "易理解性": {
+              "diff": -0.08571428571428572,
+              "ci95": [
+                -0.24285714285714285,
+                0.07142857142857142
+              ],
+              "w": 9,
+              "t": 46,
+              "l": 15,
+              "p": 0.27611791871200464
+            },
+            "用户建模度": {
+              "diff": 0.12857142857142856,
+              "ci95": [
+                -0.014285714285714285,
+                0.2857142857142857
+              ],
+              "w": 11,
+              "t": 54,
+              "l": 5,
+              "p": 0.0867653486385729
+            },
+            "相关性": {
+              "diff": -0.04285714285714286,
+              "ci95": [
+                -0.2571428571428571,
+                0.18571428571428572
+              ],
+              "w": 16,
+              "t": 33,
+              "l": 21,
+              "p": 0.5468992958829721
+            }
+          },
+          "base-pct50": {
+            "记忆丰富度": {
+              "diff": 0.42857142857142855,
+              "ci95": [
+                0.2571428571428571,
+                0.6
+              ],
+              "w": 28,
+              "t": 38,
+              "l": 4,
+              "p": 2.6354272373353352e-05
+            },
+            "易理解性": {
+              "diff": -0.05714285714285714,
+              "ci95": [
+                -0.22857142857142856,
+                0.1
+              ],
+              "w": 11,
+              "t": 45,
+              "l": 14,
+              "p": 0.49008746774483714
+            },
+            "用户建模度": {
+              "diff": 0.3,
+              "ci95": [
+                0.14285714285714285,
+                0.4714285714285714
+              ],
+              "w": 24,
+              "t": 40,
+              "l": 6,
+              "p": 0.0008626549717649373
+            },
+            "相关性": {
+              "diff": -0.15714285714285714,
+              "ci95": [
+                -0.38571428571428573,
+                0.08571428571428572
+              ],
+              "w": 16,
+              "t": 29,
+              "l": 25,
+              "p": 0.2044996379427051
+            }
+          },
+          "base-tau0.499": {
+            "记忆丰富度": {
+              "diff": 0.5714285714285714,
+              "ci95": [
+                0.4,
+                0.7428571428571429
+              ],
+              "w": 38,
+              "t": 28,
+              "l": 4,
+              "p": 2.9386164002180944e-07
+            },
+            "易理解性": {
+              "diff": -0.12857142857142856,
+              "ci95": [
+                -0.3142857142857143,
+                0.05714285714285714
+              ],
+              "w": 13,
+              "t": 37,
+              "l": 20,
+              "p": 0.17793931786365247
+            },
+            "用户建模度": {
+              "diff": 0.4142857142857143,
+              "ci95": [
+                0.24285714285714285,
+                0.5857142857142857
+              ],
+              "w": 31,
+              "t": 35,
+              "l": 4,
+              "p": 2.7949269772073576e-05
+            },
+            "相关性": {
+              "diff": -0.37142857142857144,
+              "ci95": [
+                -0.6142857142857143,
+                -0.12857142857142856
+              ],
+              "w": 10,
+              "t": 31,
+              "l": 29,
+              "p": 0.0034143852462215473
+            }
+          },
+          "pct25-pct50": {
+            "记忆丰富度": {
+              "diff": 0.22857142857142856,
+              "ci95": [
+                0.1,
+                0.37142857142857144
+              ],
+              "w": 19,
+              "t": 48,
+              "l": 3,
+              "p": 0.0026723239811477307
+            },
+            "易理解性": {
+              "diff": 0.02857142857142857,
+              "ci95": [
+                -0.1,
+                0.14285714285714285
+              ],
+              "w": 10,
+              "t": 53,
+              "l": 7,
+              "p": 0.6547208460185769
+            },
+            "用户建模度": {
+              "diff": 0.17142857142857143,
+              "ci95": [
+                0.05714285714285714,
+                0.2857142857142857
+              ],
+              "w": 14,
+              "t": 53,
+              "l": 3,
+              "p": 0.007290358091535638
+            },
+            "相关性": {
+              "diff": -0.11428571428571428,
+              "ci95": [
+                -0.34285714285714286,
+                0.1
+              ],
+              "w": 13,
+              "t": 42,
+              "l": 15,
+              "p": 0.2907094892074954
+            }
+          },
+          "pct25-tau0.499": {
+            "记忆丰富度": {
+              "diff": 0.37142857142857144,
+              "ci95": [
+                0.18571428571428572,
+                0.5428571428571428
+              ],
+              "w": 30,
+              "t": 35,
+              "l": 5,
+              "p": 0.00031756496633969007
+            },
+            "易理解性": {
+              "diff": -0.04285714285714286,
+              "ci95": [
+                -0.21428571428571427,
+                0.12857142857142856
+              ],
+              "w": 12,
+              "t": 43,
+              "l": 15,
+              "p": 0.6396668933244998
+            },
+            "用户建模度": {
+              "diff": 0.2857142857142857,
+              "ci95": [
+                0.1,
+                0.45714285714285713
+              ],
+              "w": 26,
+              "t": 38,
+              "l": 6,
+              "p": 0.003090724180816692
+            },
+            "相关性": {
+              "diff": -0.32857142857142857,
+              "ci95": [
+                -0.5857142857142857,
+                -0.08571428571428572
+              ],
+              "w": 8,
+              "t": 42,
+              "l": 20,
+              "p": 0.01085944291504211
+            }
+          },
+          "pct50-tau0.499": {
+            "记忆丰富度": {
+              "diff": 0.14285714285714285,
+              "ci95": [
+                -0.014285714285714285,
+                0.3
+              ],
+              "w": 17,
+              "t": 45,
+              "l": 8,
+              "p": 0.08849368881737808
+            },
+            "易理解性": {
+              "diff": -0.07142857142857142,
+              "ci95": [
+                -0.24285714285714285,
+                0.1
+              ],
+              "w": 12,
+              "t": 41,
+              "l": 17,
+              "p": 0.39995858694030284
+            },
+            "用户建模度": {
+              "diff": 0.11428571428571428,
+              "ci95": [
+                -0.04285714285714286,
+                0.2714285714285714
+              ],
+              "w": 17,
+              "t": 45,
+              "l": 8,
+              "p": 0.18145579803934364
+            },
+            "相关性": {
+              "diff": -0.21428571428571427,
+              "ci95": [
+                -0.42857142857142855,
+                0.014285714285714285
+              ],
+              "w": 9,
+              "t": 41,
+              "l": 20,
+              "p": 0.05352749905862903
+            }
+          }
+        }
+      }
+    },
+    "multiuser_mc1": {
+      "qwen": {
+        "base": {
+          "dims": {
+            "覆盖度": 4.705,
+            "群体建模度": 3.886,
+            "话题延续性": 4.614,
+            "相关性": 4.227,
+            "易理解性": 4.455
+          },
+          "U": 4.373
+        },
+        "pct25": {
+          "dims": {
+            "覆盖度": 4.409,
+            "群体建模度": 3.182,
+            "话题延续性": 4.523,
+            "相关性": 4.409,
+            "易理解性": 4.614
+          },
+          "U": 4.078
+        },
+        "pct50": {
+          "dims": {
+            "覆盖度": 3.909,
+            "群体建模度": 2.682,
+            "话题延续性": 4.068,
+            "相关性": 4.273,
+            "易理解性": 4.432
+          },
+          "U": 3.653
+        },
+        "pct75": {
+          "dims": {
+            "覆盖度": 3.5,
+            "群体建模度": 2.25,
+            "话题延续性": 3.886,
+            "相关性": 4.091,
+            "易理解性": 4.591
+          },
+          "U": 3.351
+        }
+      },
+      "deepseek": {
+        "base": {
+          "dims": {
+            "覆盖度": 4.386,
+            "群体建模度": 3.318,
+            "话题延续性": 4.273,
+            "相关性": 4.318,
+            "易理解性": 4.227
+          },
+          "U": 4.026
+        },
+        "pct25": {
+          "dims": {
+            "覆盖度": 4.159,
+            "群体建模度": 2.977,
+            "话题延续性": 4.182,
+            "相关性": 4.318,
+            "易理解性": 4.364
+          },
+          "U": 3.844
+        },
+        "pct50": {
+          "dims": {
+            "覆盖度": 3.886,
+            "群体建模度": 2.636,
+            "话题延续性": 3.955,
+            "相关性": 4.114,
+            "易理解性": 4.341
+          },
+          "U": 3.59
+        },
+        "pct75": {
+          "dims": {
+            "覆盖度": 3.568,
+            "群体建模度": 2.341,
+            "话题延续性": 3.818,
+            "相关性": 4.023,
+            "易理解性": 4.432
+          },
+          "U": 3.369
+        }
+      },
+      "pairs": {
+        "qwen": {
+          "base-pct25": {
+            "U_diff": 0.29431818181818203,
+            "ci95": [
+              0.06818181818181841,
+              0.5295454545454547
+            ],
+            "w": 23,
+            "t": 9,
+            "l": 12,
+            "p": 0.004478183997623294
+          },
+          "base-pct50": {
+            "U_diff": 0.7193181818181819,
+            "ci95": [
+              0.4397727272727275,
+              1.0215909090909092
+            ],
+            "w": 31,
+            "t": 4,
+            "l": 9,
+            "p": 4.358861055280776e-05
+          },
+          "base-pct75": {
+            "U_diff": 1.0215909090909094,
+            "ci95": [
+              0.7101988636363638,
+              1.335227272727273
+            ],
+            "w": 34,
+            "t": 4,
+            "l": 6,
+            "p": 1.5965104910738123e-06
+          }
+        },
+        "deepseek": {
+          "base-pct25": {
+            "U_diff": 0.1818181818181819,
+            "ci95": [
+              0.01931818181818183,
+              0.34090909090909105
+            ],
+            "w": 20,
+            "t": 12,
+            "l": 12,
+            "p": 0.02666704787837393
+          },
+          "base-pct50": {
+            "U_diff": 0.43636363636363656,
+            "ci95": [
+              0.2636363636363637,
+              0.6057102272727272
+            ],
+            "w": 29,
+            "t": 9,
+            "l": 6,
+            "p": 3.1521399991205785e-05
+          },
+          "base-pct75": {
+            "U_diff": 0.6568181818181821,
+            "ci95": [
+              0.46818181818181837,
+              0.8420454545454548
+            ],
+            "w": 34,
+            "t": 7,
+            "l": 3,
+            "p": 1.2271235371732553e-06
+          }
+        }
+      }
+    }
+  },
+  "stability": {
+    "meta": {
+      "experiment": "E16/mc1-stability",
+      "reps": 3,
+      "gen_n": 10,
+      "embedding": "BAAI/bge-m3"
+    },
+    "retrieval": {
+      "base": {
+        "n_queries": 70,
+        "reps": 3,
+        "exact_same_queries": 70,
+        "jaccard_mean": 1.0,
+        "jaccard_min": 1.0
+      },
+      "pct25": {
+        "n_queries": 70,
+        "reps": 3,
+        "exact_same_queries": 70,
+        "jaccard_mean": 1.0,
+        "jaccard_min": 1.0
+      },
+      "pct50": {
+        "n_queries": 70,
+        "reps": 3,
+        "exact_same_queries": 70,
+        "jaccard_mean": 1.0,
+        "jaccard_min": 1.0
+      }
+    },
+    "generation": {
+      "base": {
+        "n_queries": 10,
+        "reps": 3,
+        "char_similarity_mean": 0.7967,
+        "char_similarity_min": 0.465,
+        "chars_mean": 311.9,
+        "chars_min": 64,
+        "chars_max": 551,
+        "node_count_range_mean": 0,
+        "degraded_total": 0
+      },
+      "pct25": {
+        "n_queries": 10,
+        "reps": 3,
+        "char_similarity_mean": 0.786,
+        "char_similarity_min": 0.3684,
+        "chars_mean": 228.8,
+        "chars_min": 64,
+        "chars_max": 459,
+        "node_count_range_mean": 0,
+        "degraded_total": 0
+      },
+      "pct50": {
+        "n_queries": 10,
+        "reps": 3,
+        "char_similarity_mean": 0.8294,
+        "char_similarity_min": 0.2467,
+        "chars_mean": 171.4,
+        "chars_min": 64,
+        "chars_max": 366,
+        "node_count_range_mean": 0,
+        "degraded_total": 0
+      }
+    }
+  },
+  "stability_full": {
+    "meta": {
+      "experiment": "E16/mc1-stability",
+      "reps": 3,
+      "gen_n": 70,
+      "embedding": "BAAI/bge-m3"
+    },
+    "retrieval": {
+      "base": {
+        "n_queries": 70,
+        "reps": 3,
+        "exact_same_queries": 70,
+        "jaccard_mean": 1.0,
+        "jaccard_min": 1.0
+      },
+      "pct25": {
+        "n_queries": 70,
+        "reps": 3,
+        "exact_same_queries": 70,
+        "jaccard_mean": 1.0,
+        "jaccard_min": 1.0
+      },
+      "pct50": {
+        "n_queries": 70,
+        "reps": 3,
+        "exact_same_queries": 70,
+        "jaccard_mean": 1.0,
+        "jaccard_min": 1.0
+      }
+    },
+    "generation": {
+      "base": {
+        "n_queries": 70,
+        "reps": 3,
+        "char_similarity_mean": 0.7188,
+        "char_similarity_min": 0.118,
+        "chars_mean": 269.6,
+        "chars_min": 24,
+        "chars_max": 683,
+        "node_count_range_mean": 0,
+        "degraded_total": 0
+      },
+      "pct25": {
+        "n_queries": 70,
+        "reps": 3,
+        "char_similarity_mean": 0.7576,
+        "char_similarity_min": 0.0828,
+        "chars_mean": 234.6,
+        "chars_min": 26,
+        "chars_max": 590,
+        "node_count_range_mean": 0,
+        "degraded_total": 0
+      },
+      "pct50": {
+        "n_queries": 70,
+        "reps": 3,
+        "char_similarity_mean": 0.8104,
+        "char_similarity_min": 0.1723,
+        "chars_mean": 192.0,
+        "chars_min": 31,
+        "chars_max": 485,
+        "node_count_range_mean": 0,
+        "degraded_total": 0
+      }
+    }
+  },
+  "quantile_compare": {
+    "meta": {
+      "experiment": "E16/quantile-compare",
+      "date": "2027-01-01",
+      "qs": [
+        10,
+        25,
+        50,
+        75,
+        90
+      ],
+      "floor": 0.3,
+      "min_candidates_perhop": 1,
+      "design": "per-hop percentile vs corpus-level percentile (fixed per-query threshold = q-th percentile of all-node cosine); node-level only"
+    },
+    "models": {
+      "m3": {
+        "10": {
+          "perhop": {
+            "n_nodes_mean": 32.56,
+            "keep_rate": 0.8273,
+            "gold_recall": 0.9096,
+            "rounds_mean": 4.029,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 32.09,
+            "keep_rate": 0.8351,
+            "gold_recall": 0.9002,
+            "rounds_mean": 4.214,
+            "zero_stop_q": 4
+          },
+          "same_set_q": 2,
+          "jaccard_mean": 0.8094,
+          "jaccard_min": 0.2286
+        },
+        "25": {
+          "perhop": {
+            "n_nodes_mean": 28.33,
+            "keep_rate": 0.7271,
+            "gold_recall": 0.8982,
+            "rounds_mean": 4.014,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 22.07,
+            "keep_rate": 0.6694,
+            "gold_recall": 0.8829,
+            "rounds_mean": 3.571,
+            "zero_stop_q": 13
+          },
+          "same_set_q": 4,
+          "jaccard_mean": 0.7126,
+          "jaccard_min": 0.1667
+        },
+        "50": {
+          "perhop": {
+            "n_nodes_mean": 18.1,
+            "keep_rate": 0.555,
+            "gold_recall": 0.84,
+            "rounds_mean": 3.829,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 13.19,
+            "keep_rate": 0.4502,
+            "gold_recall": 0.8538,
+            "rounds_mean": 2.543,
+            "zero_stop_q": 30
+          },
+          "same_set_q": 2,
+          "jaccard_mean": 0.6637,
+          "jaccard_min": 0.2609
+        },
+        "75": {
+          "perhop": {
+            "n_nodes_mean": 9.96,
+            "keep_rate": 0.3678,
+            "gold_recall": 0.8058,
+            "rounds_mean": 3.129,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 7.54,
+            "keep_rate": 0.2091,
+            "gold_recall": 0.7793,
+            "rounds_mean": 1.343,
+            "zero_stop_q": 51
+          },
+          "same_set_q": 4,
+          "jaccard_mean": 0.6608,
+          "jaccard_min": 0.3846
+        },
+        "90": {
+          "perhop": {
+            "n_nodes_mean": 7.8,
+            "keep_rate": 0.268,
+            "gold_recall": 0.7727,
+            "rounds_mean": 2.7,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 5.7,
+            "keep_rate": 0.075,
+            "gold_recall": 0.7457,
+            "rounds_mean": 0.529,
+            "zero_stop_q": 56
+          },
+          "same_set_q": 9,
+          "jaccard_mean": 0.716,
+          "jaccard_min": 0.4286
+        }
+      },
+      "zh15": {
+        "10": {
+          "perhop": {
+            "n_nodes_mean": 37.06,
+            "keep_rate": 0.8294,
+            "gold_recall": 0.9147,
+            "rounds_mean": 4.329,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 39.09,
+            "keep_rate": 0.8847,
+            "gold_recall": 0.9195,
+            "rounds_mean": 4.3,
+            "zero_stop_q": 1
+          },
+          "same_set_q": 4,
+          "jaccard_mean": 0.868,
+          "jaccard_min": 0.3793
+        },
+        "25": {
+          "perhop": {
+            "n_nodes_mean": 31.16,
+            "keep_rate": 0.7273,
+            "gold_recall": 0.9047,
+            "rounds_mean": 4.3,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 32.24,
+            "keep_rate": 0.7579,
+            "gold_recall": 0.8907,
+            "rounds_mean": 4.071,
+            "zero_stop_q": 5
+          },
+          "same_set_q": 3,
+          "jaccard_mean": 0.7969,
+          "jaccard_min": 0.1923
+        },
+        "50": {
+          "perhop": {
+            "n_nodes_mean": 21.2,
+            "keep_rate": 0.5492,
+            "gold_recall": 0.8719,
+            "rounds_mean": 4.243,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 20.59,
+            "keep_rate": 0.5185,
+            "gold_recall": 0.8505,
+            "rounds_mean": 3.729,
+            "zero_stop_q": 15
+          },
+          "same_set_q": 4,
+          "jaccard_mean": 0.7515,
+          "jaccard_min": 0.2273
+        },
+        "75": {
+          "perhop": {
+            "n_nodes_mean": 11.31,
+            "keep_rate": 0.3522,
+            "gold_recall": 0.813,
+            "rounds_mean": 3.829,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 9.9,
+            "keep_rate": 0.2463,
+            "gold_recall": 0.7968,
+            "rounds_mean": 2.257,
+            "zero_stop_q": 42
+          },
+          "same_set_q": 4,
+          "jaccard_mean": 0.6934,
+          "jaccard_min": 0.3571
+        },
+        "90": {
+          "perhop": {
+            "n_nodes_mean": 7.96,
+            "keep_rate": 0.2722,
+            "gold_recall": 0.7895,
+            "rounds_mean": 3.171,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 6.41,
+            "keep_rate": 0.1157,
+            "gold_recall": 0.7623,
+            "rounds_mean": 0.986,
+            "zero_stop_q": 55
+          },
+          "same_set_q": 10,
+          "jaccard_mean": 0.7457,
+          "jaccard_min": 0.4545
+        }
+      }
+    },
+    "cross_model_same_q": {
+      "10": {
+        "perhop_keep_gap": 0.0021,
+        "corpus_keep_gap": 0.0496,
+        "perhop_nodes_gap": 4.5,
+        "corpus_nodes_gap": 7.0
+      },
+      "25": {
+        "perhop_keep_gap": 0.0002,
+        "corpus_keep_gap": 0.0885,
+        "perhop_nodes_gap": 2.83,
+        "corpus_nodes_gap": 10.17
+      },
+      "50": {
+        "perhop_keep_gap": 0.0058,
+        "corpus_keep_gap": 0.0683,
+        "perhop_nodes_gap": 3.1,
+        "corpus_nodes_gap": 7.4
+      },
+      "75": {
+        "perhop_keep_gap": 0.0156,
+        "corpus_keep_gap": 0.0372,
+        "perhop_nodes_gap": 1.35,
+        "corpus_nodes_gap": 2.36
+      },
+      "90": {
+        "perhop_keep_gap": 0.0042,
+        "corpus_keep_gap": 0.0407,
+        "perhop_nodes_gap": 0.16,
+        "corpus_nodes_gap": 0.71
+      }
+    }
+  },
+  "tau_pct_mapping": {
+    "meta": {
+      "experiment": "E16/tau-pct-mapping",
+      "note": "node-level only; abs grid vs percentile mc=1 (floor=.30); matching by keep_rate then n_nodes",
+      "pct_config": "floor=0.30, min_candidates=1",
+      "pcts": [
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90,
+        95
+      ],
+      "abs_taus": [
+        0.3,
+        0.42,
+        0.45,
+        0.466,
+        0.499,
+        0.533,
+        0.55,
+        0.6
+      ]
+    },
+    "cross_model_same_q": [
+      {
+        "pct_q": 5,
+        "m3_abs_tau": 0.45,
+        "zh15_abs_tau": 0.37,
+        "tau_diff_zh_minus_m3": -0.08,
+        "m3_keep": 0.8672,
+        "zh15_keep": 0.866,
+        "keep_gap": 0.0012
+      },
+      {
+        "pct_q": 10,
+        "m3_abs_tau": 0.45,
+        "zh15_abs_tau": 0.37,
+        "tau_diff_zh_minus_m3": -0.08,
+        "m3_keep": 0.8672,
+        "zh15_keep": 0.866,
+        "keep_gap": 0.0012
+      },
+      {
+        "pct_q": 15,
+        "m3_abs_tau": 0.466,
+        "zh15_abs_tau": 0.39,
+        "tau_diff_zh_minus_m3": -0.076,
+        "m3_keep": 0.7894,
+        "zh15_keep": 0.7959,
+        "keep_gap": 0.0065
+      },
+      {
+        "pct_q": 20,
+        "m3_abs_tau": 0.47,
+        "zh15_abs_tau": 0.39,
+        "tau_diff_zh_minus_m3": -0.08,
+        "m3_keep": 0.7682,
+        "zh15_keep": 0.7959,
+        "keep_gap": 0.0277
+      },
+      {
+        "pct_q": 25,
+        "m3_abs_tau": 0.48,
+        "zh15_abs_tau": 0.4,
+        "tau_diff_zh_minus_m3": -0.08,
+        "m3_keep": 0.7079,
+        "zh15_keep": 0.742,
+        "keep_gap": 0.0341
+      },
+      {
+        "pct_q": 30,
+        "m3_abs_tau": 0.49,
+        "zh15_abs_tau": 0.41,
+        "tau_diff_zh_minus_m3": -0.08,
+        "m3_keep": 0.6441,
+        "zh15_keep": 0.6726,
+        "keep_gap": 0.0285
+      },
+      {
+        "pct_q": 35,
+        "m3_abs_tau": 0.49,
+        "zh15_abs_tau": 0.42,
+        "tau_diff_zh_minus_m3": -0.07,
+        "m3_keep": 0.6441,
+        "zh15_keep": 0.6139,
+        "keep_gap": 0.0302
+      },
+      {
+        "pct_q": 40,
+        "m3_abs_tau": 0.49,
+        "zh15_abs_tau": 0.42,
+        "tau_diff_zh_minus_m3": -0.07,
+        "m3_keep": 0.6441,
+        "zh15_keep": 0.6139,
+        "keep_gap": 0.0302
+      },
+      {
+        "pct_q": 45,
+        "m3_abs_tau": 0.499,
+        "zh15_abs_tau": 0.43,
+        "tau_diff_zh_minus_m3": -0.069,
+        "m3_keep": 0.539,
+        "zh15_keep": 0.541,
+        "keep_gap": 0.002
+      },
+      {
+        "pct_q": 50,
+        "m3_abs_tau": 0.499,
+        "zh15_abs_tau": 0.43,
+        "tau_diff_zh_minus_m3": -0.069,
+        "m3_keep": 0.539,
+        "zh15_keep": 0.541,
+        "keep_gap": 0.002
+      },
+      {
+        "pct_q": 55,
+        "m3_abs_tau": 0.51,
+        "zh15_abs_tau": 0.44,
+        "tau_diff_zh_minus_m3": -0.07,
+        "m3_keep": 0.4612,
+        "zh15_keep": 0.4566,
+        "keep_gap": 0.0046
+      },
+      {
+        "pct_q": 60,
+        "m3_abs_tau": 0.51,
+        "zh15_abs_tau": 0.44,
+        "tau_diff_zh_minus_m3": -0.07,
+        "m3_keep": 0.4612,
+        "zh15_keep": 0.4566,
+        "keep_gap": 0.0046
+      },
+      {
+        "pct_q": 65,
+        "m3_abs_tau": 0.51,
+        "zh15_abs_tau": 0.44,
+        "tau_diff_zh_minus_m3": -0.07,
+        "m3_keep": 0.4612,
+        "zh15_keep": 0.4566,
+        "keep_gap": 0.0046
+      },
+      {
+        "pct_q": 70,
+        "m3_abs_tau": 0.52,
+        "zh15_abs_tau": 0.45,
+        "tau_diff_zh_minus_m3": -0.07,
+        "m3_keep": 0.3572,
+        "zh15_keep": 0.3548,
+        "keep_gap": 0.0024
+      },
+      {
+        "pct_q": 75,
+        "m3_abs_tau": 0.52,
+        "zh15_abs_tau": 0.45,
+        "tau_diff_zh_minus_m3": -0.07,
+        "m3_keep": 0.3572,
+        "zh15_keep": 0.3548,
+        "keep_gap": 0.0024
+      },
+      {
+        "pct_q": 80,
+        "m3_abs_tau": 0.53,
+        "zh15_abs_tau": 0.46,
+        "tau_diff_zh_minus_m3": -0.07,
+        "m3_keep": 0.2689,
+        "zh15_keep": 0.286,
+        "keep_gap": 0.0171
+      },
+      {
+        "pct_q": 85,
+        "m3_abs_tau": 0.53,
+        "zh15_abs_tau": 0.46,
+        "tau_diff_zh_minus_m3": -0.07,
+        "m3_keep": 0.2689,
+        "zh15_keep": 0.286,
+        "keep_gap": 0.0171
+      },
+      {
+        "pct_q": 90,
+        "m3_abs_tau": 0.533,
+        "zh15_abs_tau": 0.466,
+        "tau_diff_zh_minus_m3": -0.067,
+        "m3_keep": 0.2266,
+        "zh15_keep": 0.2386,
+        "keep_gap": 0.012
+      },
+      {
+        "pct_q": 95,
+        "m3_abs_tau": 0.533,
+        "zh15_abs_tau": 0.47,
+        "tau_diff_zh_minus_m3": -0.063,
+        "m3_keep": 0.2266,
+        "zh15_keep": 0.2211,
+        "keep_gap": 0.0055
+      }
+    ],
+    "cross_model_summary": {
+      "mean_tau_diff_zh_minus_m3": 0.072,
+      "max_tau_diff": 0.08,
+      "mean_keep_gap": 0.0123
+    },
+    "abs_to_pct": {
+      "m3": [
+        {
+          "abs_tau": 0.3,
+          "abs_nodes": 40.9,
+          "abs_keep": 1.0,
+          "abs_gold": 0.9502,
+          "pct_q": 5,
+          "pct_nodes": 31.19,
+          "pct_keep": 0.8731,
+          "pct_gold": 0.9179,
+          "keep_diff": -0.1269,
+          "nodes_diff": -9.71
+        },
+        {
+          "abs_tau": 0.42,
+          "abs_nodes": 36.19,
+          "abs_keep": 0.9487,
+          "abs_gold": 0.9236,
+          "pct_q": 5,
+          "pct_nodes": 31.19,
+          "pct_keep": 0.8731,
+          "pct_gold": 0.9179,
+          "keep_diff": -0.0756,
+          "nodes_diff": -5.0
+        },
+        {
+          "abs_tau": 0.45,
+          "abs_nodes": 29.71,
+          "abs_keep": 0.8672,
+          "abs_gold": 0.8839,
+          "pct_q": 5,
+          "pct_nodes": 31.19,
+          "pct_keep": 0.8731,
+          "pct_gold": 0.9179,
+          "keep_diff": 0.0059,
+          "nodes_diff": 1.48
+        },
+        {
+          "abs_tau": 0.466,
+          "abs_nodes": 25.13,
+          "abs_keep": 0.7894,
+          "abs_gold": 0.8615,
+          "pct_q": 15,
+          "pct_nodes": 27.46,
+          "pct_keep": 0.8012,
+          "pct_gold": 0.8942,
+          "keep_diff": 0.0118,
+          "nodes_diff": 2.33
+        },
+        {
+          "abs_tau": 0.499,
+          "abs_nodes": 13.89,
+          "abs_keep": 0.539,
+          "abs_gold": 0.8042,
+          "pct_q": 50,
+          "pct_nodes": 14.96,
+          "pct_keep": 0.5519,
+          "pct_gold": 0.8377,
+          "keep_diff": 0.0129,
+          "nodes_diff": 1.07
+        },
+        {
+          "abs_tau": 0.533,
+          "abs_nodes": 7.24,
+          "abs_keep": 0.2266,
+          "abs_gold": 0.7666,
+          "pct_q": 90,
+          "pct_nodes": 7.26,
+          "pct_keep": 0.232,
+          "pct_gold": 0.7679,
+          "keep_diff": 0.0054,
+          "nodes_diff": 0.02
+        },
+        {
+          "abs_tau": 0.55,
+          "abs_nodes": 6.2,
+          "abs_keep": 0.1379,
+          "abs_gold": 0.7537,
+          "pct_q": 95,
+          "pct_nodes": 7.01,
+          "pct_keep": 0.2104,
+          "pct_gold": 0.7679,
+          "keep_diff": 0.0725,
+          "nodes_diff": 0.81
+        },
+        {
+          "abs_tau": 0.6,
+          "abs_nodes": 5.14,
+          "abs_keep": 0.0181,
+          "abs_gold": 0.7315,
+          "pct_q": 95,
+          "pct_nodes": 7.01,
+          "pct_keep": 0.2104,
+          "pct_gold": 0.7679,
+          "keep_diff": 0.1923,
+          "nodes_diff": 1.87
+        }
+      ],
+      "zh15": [
+        {
+          "abs_tau": 0.3,
+          "abs_nodes": 44.07,
+          "abs_keep": 0.9942,
+          "abs_gold": 0.9291,
+          "pct_q": 5,
+          "pct_nodes": 35.96,
+          "pct_keep": 0.8818,
+          "pct_gold": 0.906,
+          "keep_diff": -0.1124,
+          "nodes_diff": -8.11
+        },
+        {
+          "abs_tau": 0.42,
+          "abs_nodes": 20.66,
+          "abs_keep": 0.6139,
+          "abs_gold": 0.8454,
+          "pct_q": 35,
+          "pct_nodes": 21.19,
+          "pct_keep": 0.6251,
+          "pct_gold": 0.8667,
+          "keep_diff": 0.0112,
+          "nodes_diff": 0.53
+        },
+        {
+          "abs_tau": 0.45,
+          "abs_nodes": 10.3,
+          "abs_keep": 0.3548,
+          "abs_gold": 0.8064,
+          "pct_q": 70,
+          "pct_nodes": 10.79,
+          "pct_keep": 0.3531,
+          "pct_gold": 0.8079,
+          "keep_diff": -0.0017,
+          "nodes_diff": 0.49
+        },
+        {
+          "abs_tau": 0.466,
+          "abs_nodes": 7.93,
+          "abs_keep": 0.2386,
+          "abs_gold": 0.7661,
+          "pct_q": 90,
+          "pct_nodes": 7.63,
+          "pct_keep": 0.2439,
+          "pct_gold": 0.7895,
+          "keep_diff": 0.0053,
+          "nodes_diff": -0.3
+        },
+        {
+          "abs_tau": 0.499,
+          "abs_nodes": 5.66,
+          "abs_keep": 0.0714,
+          "abs_gold": 0.7462,
+          "pct_q": 95,
+          "pct_nodes": 7.17,
+          "pct_keep": 0.2211,
+          "pct_gold": 0.7895,
+          "keep_diff": 0.1497,
+          "nodes_diff": 1.51
+        },
+        {
+          "abs_tau": 0.533,
+          "abs_nodes": 5.23,
+          "abs_keep": 0.0264,
+          "abs_gold": 0.7415,
+          "pct_q": 95,
+          "pct_nodes": 7.17,
+          "pct_keep": 0.2211,
+          "pct_gold": 0.7895,
+          "keep_diff": 0.1947,
+          "nodes_diff": 1.94
+        },
+        {
+          "abs_tau": 0.55,
+          "abs_nodes": 5.09,
+          "abs_keep": 0.0103,
+          "abs_gold": 0.7402,
+          "pct_q": 95,
+          "pct_nodes": 7.17,
+          "pct_keep": 0.2211,
+          "pct_gold": 0.7895,
+          "keep_diff": 0.2108,
+          "nodes_diff": 2.08
+        },
+        {
+          "abs_tau": 0.6,
+          "abs_nodes": 5.0,
+          "abs_keep": 0.0,
+          "abs_gold": 0.7338,
+          "pct_q": 95,
+          "pct_nodes": 7.17,
+          "pct_keep": 0.2211,
+          "pct_gold": 0.7895,
+          "keep_diff": 0.2211,
+          "nodes_diff": 2.17
+        }
+      ]
+    }
+  }
+}

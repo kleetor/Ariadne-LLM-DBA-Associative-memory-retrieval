@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "experiment": "E16/mc1-stability",
+    "reps": 3,
+    "gen_n": 10,
+    "embedding": "BAAI/bge-m3"
+  },
+  "retrieval": {
+    "base": {
+      "n_queries": 70,
+      "reps": 3,
+      "exact_same_queries": 70,
+      "jaccard_mean": 1.0,
+      "jaccard_min": 1.0
+    },
+    "pct25": {
+      "n_queries": 70,
+      "reps": 3,
+      "exact_same_queries": 70,
+      "jaccard_mean": 1.0,
+      "jaccard_min": 1.0
+    },
+    "pct50": {
+      "n_queries": 70,
+      "reps": 3,
+      "exact_same_queries": 70,
+      "jaccard_mean": 1.0,
+      "jaccard_min": 1.0
+    }
+  },
+  "generation": {
+    "base": {
+      "n_queries": 10,
+      "reps": 3,
+      "char_similarity_mean": 0.7967,
+      "char_similarity_min": 0.465,
+      "chars_mean": 311.9,
+      "chars_min": 64,
+      "chars_max": 551,
+      "node_count_range_mean": 0,
+      "degraded_total": 0
+    },
+    "pct25": {
+      "n_queries": 10,
+      "reps": 3,
+      "char_similarity_mean": 0.786,
+      "char_similarity_min": 0.3684,
+      "chars_mean": 228.8,
+      "chars_min": 64,
+      "chars_max": 459,
+      "node_count_range_mean": 0,
+      "degraded_total": 0
+    },
+    "pct50": {
+      "n_queries": 10,
+      "reps": 3,
+      "char_similarity_mean": 0.8294,
+      "char_similarity_min": 0.2467,
+      "chars_mean": 171.4,
+      "chars_min": 64,
+      "chars_max": 366,
+      "node_count_range_mean": 0,
+      "degraded_total": 0
+    }
+  }
+}

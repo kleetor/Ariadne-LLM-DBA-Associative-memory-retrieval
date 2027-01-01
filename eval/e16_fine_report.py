@@ -21,6 +21,11 @@ def load(name: str) -> Any:
     return json.loads((BDIR / name).read_text(encoding="utf-8"))
 
 
+def load_opt(name: str) -> Any:
+    p = BDIR / name
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+
 def _means(st: Dict[str, Any]) -> Dict[str, Any]:
     out = {}
     for j, arms in st["means"].items():
@@ -60,11 +65,16 @@ def main() -> None:
     dim_m3 = load("dim_pairs_e16_mc1.json")
     dim_eq = load("dim_pairs_e16_mc1_eqsize.json")
     dim_abs = load("dim_pairs_e16_abs_fine.json")
+    st_eq4 = load_opt("stats_e16_eqsize4.json")
+    dim_eq4 = load_opt("dim_pairs_e16_eqsize4.json")
+    qc = load_opt("e16_quantile_compare.json")
+    pm = load_opt("e16_tau_pct_mapping.json")
+    stab_full = load_opt("stability_e16_mc1_full.json")
 
     summary = {
         "meta": {
             "experiment": "E16 fine-grid and validation summary",
-            "date": "2026-12-25",
+            "date": "2027-01-01",
             "code_commit": git_head(),
             "judges": ["qwen3.8-flash", "deepseek-v4-flash"],
             "embedding": ["BAAI/bge-m3", "BAAI/bge-large-zh-v1.5"],
@@ -73,7 +83,7 @@ def main() -> None:
             "default": "keep purpose_filter_threshold=0.30, percentile disabled (no active node filtering); conservative best on m3",
             "absolute_fine_judge": "6-arm absolute tau judge (0/0.45/0.466/0.499/0.533/0.55) shows monotone total3/U decline; no interior optimum; default tau=0 best",
             "quantile": "mc=1 fixes calibration and cross-model alignment (.214 -> .006 keep gap), but only increases relevance/comprehensibility while lowering richness/modeling and U; equal-size/multiuser/zh15 all agree; user-preference knob only",
-            "artifact_tracking": "eval/outputs/e16_fine kept gitignored; reproducible via eval/e16_*.py scripts; summary JSON kept locally",
+            "artifact_tracking": "v0.5.8: statistics/judge layer of eval/outputs/e16_fine archived in repo; context blocks, query caches and grid_node_stats stay gitignored and reproducible via eval/e16_*.py scripts",
         },
         "absolute_fine_node_level": {
             "m3_selected": {k: g3["abs"][k] for k in ["0.0", "0.3", "0.42", "0.45", "0.466", "0.499", "0.55", "0.6"] if k in g3["abs"]},
@@ -121,6 +131,10 @@ def main() -> None:
                 "means": _means(st_zh), "dims": _dims(st_zh), "utility": _util(st_zh),
                 "consistency": st_zh.get("consistency"),
             },
+            **({"eqsize4_m3": {
+                "means": _means(st_eq4), "dims": _dims(st_eq4), "utility": _util(st_eq4),
+                "consistency": st_eq4.get("consistency"), "dim_pairs": dim_eq4,
+            }} if st_eq4 else {}),
             "multiuser_mc1": {
                 "qwen": mu["qwen"]["arms"],
                 "deepseek": mu["deepseek"]["arms"],
@@ -131,6 +145,18 @@ def main() -> None:
             },
         },
         "stability": stab,
+        **({"stability_full": stab_full} if stab_full else {}),
+        **({"quantile_compare": {
+            "meta": qc.get("meta"),
+            "models": {mk: qc["models"][mk]["by_q"] for mk in qc.get("models", {})},
+            "cross_model_same_q": qc.get("cross_model_same_q"),
+        }} if qc else {}),
+        **({"tau_pct_mapping": {
+            "meta": pm.get("meta"),
+            "cross_model_same_q": pm.get("cross_model_same_q"),
+            "cross_model_summary": pm.get("cross_model_summary"),
+            "abs_to_pct": {mk: pm["models"][mk]["abs_to_pct"] for mk in pm.get("models", {})},
+        }} if pm else {}),
     }
     (BDIR / "e16_fine_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -144,6 +170,13 @@ def main() -> None:
         "dim_pairs": dim_eq,
         "conclusion": "base remains best at equal size; percentile only trades richness/modeling for comprehensibility/relevance",
     }
+    if st_eq4:
+        eq["eqsize4_with_abs499"] = {
+            "rule": "per-query min(old target, natural abs tau=0.499 n_nodes); 4 arms strictly equal (mean 11.44 nodes)",
+            "arms": ["base", "pct25", "pct50", "tau0.499"],
+            "stats": {"means": _means(st_eq4), "dims": _dims(st_eq4), "utility": _util(st_eq4)},
+            "dim_pairs": dim_eq4,
+        }
     (BDIR / "e16_fine_equivalence.json").write_text(
         json.dumps(eq, ensure_ascii=False, indent=2), encoding="utf-8")
     print("wrote e16_fine_summary.json and e16_fine_equivalence.json")

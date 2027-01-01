@@ -18,10 +18,10 @@
 
 ## 论文
 
-- [PAR 论文中文完整版](paper/PAR-paper-zh.md)：v0.5.7（2026-12-25，Zenodo 归档），理论、实验与边界
-- [PAR 论文 v0.5.7 PDF](paper/PAR-paper_v0.5.7_20261225.pdf)：最新归档 PDF；历史 PDF 见 `docs/paper/`
+- [PAR 论文中文完整版](paper/PAR-paper-zh.md)：v0.5.8（2027-01-01，Zenodo 归档），理论、实验与边界
+- [PAR 论文 v0.5.8 PDF](paper/PAR-paper_v0.5.8_20270101.pdf)：最新归档 PDF；历史 PDF 见 `docs/paper/`
 - [LaTeX 源文件](paper/latex/main.tex)：论文排版源码
-- DOI：预印本 [10.5281/zenodo.25632829](https://doi.org/10.5281/zenodo.25632829) · 代码/数据 [10.5281/zenodo.25632841](https://doi.org/10.5281/zenodo.25632841)
+- DOI：版本 DOI 见 Zenodo 记录页；concept DOI [10.5281/zenodo.24372784](https://doi.org/10.5281/zenodo.24372784)（预印本）· [10.5281/zenodo.24372786](https://doi.org/10.5281/zenodo.24372786)（代码/数据）
 
 ## 部署与运维
 

@@ -374,9 +374,9 @@ See [docs/architecture.en.md](docs/architecture.en.md) for the full tree and mod
 
 ## References
 
-- [PAR paper, Chinese full version](docs/paper/PAR-paper-zh.md) *(v0.5.7, 2026-12-25, archived on Zenodo)*
-- [PAR paper v0.5.7 PDF](docs/paper/PAR-paper_v0.5.7_20261225.pdf) *(latest archived version)*
-- DOIs: [preprint 10.5281/zenodo.25632829](https://doi.org/10.5281/zenodo.25632829) · [code/data 10.5281/zenodo.25632841](https://doi.org/10.5281/zenodo.25632841)
+- [PAR paper, Chinese full version](docs/paper/PAR-paper-zh.md) *(v0.5.8, 2027-01-01, archived on Zenodo)*
+- [PAR paper v0.5.8 PDF](docs/paper/PAR-paper_v0.5.8_20270101.pdf) *(latest archived version)*
+- DOIs: version DOIs on the Zenodo record pages; concept DOIs [10.5281/zenodo.24372784](https://doi.org/10.5281/zenodo.24372784) (preprint) · [10.5281/zenodo.24372786](https://doi.org/10.5281/zenodo.24372786) (code/data)
 - [0828前置数据管理与后处理.md](docs/theory/0828前置数据管理与后处理.md) *(data management / LLM DBA theory, in Chinese)*
 - [1118PAR检索理论文档.md](docs/theory/1118PAR检索理论文档.md) *(PAR: how it works, what it achieves, where it breaks — developer-oriented)*
 - [0908e2e实验文档.md](docs/theory/0908e2e实验文档.md) *(end-to-end experiments, in Chinese)*

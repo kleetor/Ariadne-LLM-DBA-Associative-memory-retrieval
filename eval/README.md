@@ -1,14 +1,16 @@
 # 评测复现说明
 
 本目录是论文 **Purpose-Driven Associative Retrieval: Building a User-Modeling Context from a
-Memory Graph**（最新归档 v0.5.7，2026-12-25；上一版归档 v0.5.6，2026-12-15）的评测代码与归档产物。论文把评测对象定义为“系统喂给下游
+Memory Graph**（最新归档 v0.5.8，2027-01-01；上一版归档 v0.5.7，2026-12-25）的评测代码与归档产物。论文把评测对象定义为“系统喂给下游
 模型的结构化记忆上下文块”，主指标是三个 LLM judge 的同题并排四维 1–5 分，检索侧指标只作机制诊断。
 
-> 最新归档：v0.5.7（2026-12-25）：预印本 DOI [10.5281/zenodo.25632829](https://doi.org/10.5281/zenodo.25632829)
-> （concept DOI [10.5281/zenodo.24372784](https://doi.org/10.5281/zenodo.24372784)）；
-> 本仓库代码/数据 DOI [10.5281/zenodo.25632841](https://doi.org/10.5281/zenodo.25632841)
-> （concept DOI [10.5281/zenodo.24372786](https://doi.org/10.5281/zenodo.24372786)）。
-> 上一版归档 v0.5.6（2026-12-15）：预印本 DOI 10.5281/zenodo.25227976、代码/数据 DOI
+> 最新归档：v0.5.8（2027-01-01）：预印本与代码/数据版本 DOI 见 Zenodo 本版本记录页
+> （concept DOI [10.5281/zenodo.24372784](https://doi.org/10.5281/zenodo.24372784) /
+> [10.5281/zenodo.24372786](https://doi.org/10.5281/zenodo.24372786)）；v0.5.8 为 artifact 补充：
+> E16 统计/判分层产物入库，并补等规模 abs τ=.499 第四臂、绝对 τ↔分位点多点映射、逐跳 vs 语料级
+> 分位点对照与全 70 题生成稳定性复核（主结论不变）。
+> 上一版 v0.5.7（2026-12-25）：预印本 DOI 10.5281/zenodo.25632829、代码/数据 DOI 10.5281/zenodo.25632841。
+> 更早 v0.5.6（2026-12-15）：预印本 DOI 10.5281/zenodo.25227976、代码/数据 DOI
 > 10.5281/zenodo.25228048。
 > 历史版本：v0.5.5 预印本 [10.5281/zenodo.25145607](https://doi.org/10.5281/zenodo.25145607)、
 > 仓库 [10.5281/zenodo.25145615](https://doi.org/10.5281/zenodo.25145615)；
@@ -88,17 +90,22 @@ python -m eval.dim_report   # -> eval/outputs/dim_report.json
 | E13 pAUC / 分位阈值 | `python -m eval.e13_quantile`（加 `--cache-suffix zh15` 换向量） | `outputs/e13/quantile*.json` |
 | E14 AUC 置信区间 | `python -m eval.e14_auc_ci`（pair bootstrap + node bootstrap） | `outputs/e14/auc_ci*.json` |
 | E15c 换 embedding | `EMBEDDING_MODEL=BAAI/bge-large-zh-v1.5 python -m eval.e3_par_vs_vector --vector-cache-key comprehensive_zh15 --out eval/outputs/e15c/context_e3_zh15_v2.json` → judge → stats | `outputs/e15c/stats_e3_zh15_v2.json` |
-| E16 阈值细网格 / 分位点 mc=1（无 judge 阶段） | `python -m eval.e16_fine_grid`（zh15：`EMBEDDING_MODEL=BAAI/bge-large-zh-v1.5` + `--vector-cache-key comprehensive_zh15`）→ `eval.e16_cross_embedding` → `eval.e16_filtered_analysis` → `eval.e16_percentile_sweep` → `python -m eval.plot_e16_fine` | `outputs/e16_fine/`（gitignored；脚本可重建；汇总见 `e16_fine_summary.json`） |
-| E16 分位点 mc=1 judge 与复核 | `python -m eval.e16_mc1_context` → `judge_comprehensive --relevance` → `stats_report`；等规模 `eval.e16_mc1_equal_size`；多用户 `eval.e16_multiuser_mc1` → `judge_multiuser`；zh15 加 `--model BAAI/bge-large-zh-v1.5 --vector-cache-key comprehensive_zh15 --cache eval/outputs/e16_fine/_query_cache_zh15.pkl --regen-base`；稳定性 `eval.e16_mc1_stability` | `outputs/e16_fine/context_e16_mc1*.json`、`judge_e16_mc1*.json`、`stats_e16_mc1*.json`、`multiuser_mc1_report.json`、`stability_e16_mc1.json` |
-| E16 绝对 τ 六臂 judge / 阈值谱 / 总汇 | `python -m eval.e16_abs_fine_context` → `judge_comprehensive --relevance` → `stats_report`；`python -m eval.e16_threshold_spectrum`；`python -m eval.e16_fine_report` | `outputs/e16_fine/context_e16_abs_fine.json`、`judge_e16_abs_fine_*.json`、`stats_e16_abs_fine.json`、`e16_threshold_behavior.json/.md`、`e16_fine_equivalence.json`、`e16_fine_summary.json` |
+| E16 阈值细网格 / 分位点 mc=1（无 judge 阶段） | `python -m eval.e16_fine_grid`（zh15：`EMBEDDING_MODEL=BAAI/bge-large-zh-v1.5` + `--vector-cache-key comprehensive_zh15`）→ `eval.e16_cross_embedding` → `eval.e16_filtered_analysis` → `eval.e16_percentile_sweep` → `python -m eval.plot_e16_fine`；补充：`python -m eval.e16_quantile_compare`、`python -m eval.e16_tau_pct_mapping` | `outputs/e16_fine/`（统计层/判分层已入库；`context_*.json`、`_query_cache*.pkl`、`grid_node_stats*.json` 仍 gitignored，可由脚本重建） |
+| E16 分位点 mc=1 judge 与复核 | `python -m eval.e16_mc1_context` → `judge_comprehensive --relevance` → `stats_report`；等规模 `eval.e16_mc1_equal_size`（补 abs τ=.499：`eval.e16_eqsize_abs` → judge → `stats_report` → `eval.e16_dim_pairs`）；多用户 `eval.e16_multiuser_mc1` → `judge_multiuser`；zh15 加 `--model BAAI/bge-large-zh-v1.5 --vector-cache-key comprehensive_zh15 --cache eval/outputs/e16_fine/_query_cache_zh15.pkl --regen-base`；稳定性 `eval.e16_mc1_stability`（全 70 题：`--reps 3 --gen-n 70 --out eval/outputs/e16_fine/stability_e16_mc1_full.json`） | `outputs/e16_fine/context_e16_mc1*.json`（不入库）、`judge_e16_mc1*.json`、`stats_e16_mc1*.json`、`judge_e16_eqsize4_*.json`、`stats_e16_eqsize4.json`、`multiuser_mc1_report.json`、`stability_e16_mc1.json`、`stability_e16_mc1_full.json` |
+| E16 绝对 τ 六臂 judge / 阈值谱 / 总汇 | `python -m eval.e16_abs_fine_context` → `judge_comprehensive --relevance` → `stats_report`；`python -m eval.e16_threshold_spectrum`；`python -m eval.e16_fine_report` | `outputs/e16_fine/context_e16_abs_fine.json`（不入库）、`judge_e16_abs_fine_*.json`、`stats_e16_abs_fine.json`、`e16_threshold_behavior.json/.md`、`e16_fine_equivalence.json`、`e16_fine_summary.json`、`e16_quantile_compare.json/.md`、`e16_tau_pct_mapping.json/.md` |
 | 0828 附录 D | `python -m eval.e0828_stress_rall` | `outputs/audit/0828_stress_rall.json` |
 | 论文图 1–3 | `python -m eval.make_figures` | `docs/paper/figs/` |
 
 ## 4. 归档产物与可重跑范围
 
-本仓库只跟踪**统计层**产物（`stats_*.json`、`score_*.json`、`quantile*.json`、`auc_ci*.json`、
-`failure_taxonomy.json`、`filter_ab_*.json`）。完整上下文块（`context_*.json`，单份 300–600 KB）
-和向量缓存（`eval/.cache/`）不入库：前者可由上述命令重跑生成，后者随 embedding 模型与机器变化。
+本仓库只跟踪**统计层/判分层**产物（`stats_*.json`、`dim_pairs_*.json`、`score_*.json`、`quantile*.json`、`auc_ci*.json`、
+`failure_taxonomy.json`、`filter_ab_*.json`，以及 E16 的逐题 judge JSON 与汇总/对照 JSON、MD）。完整上下文块（`context_*.json`，单份 100–600 KB）、
+向量缓存（`eval/.cache/`）与逐题大网格（`grid_node_stats*.json`，约 1.7 MB/份）不入库：可由上述命令重跑生成。
+自 v0.5.8 起，E16 的 `eval/outputs/e16_fine/` 统计与判分层产物已入库（`e16_fine_summary.json`、
+`e16_fine_equivalence.json`、`stats_e16_*.json`、`dim_pairs_e16_*.json`、`judge_e16_*.json`、`judge_multiuser_*.json`、
+`e16_threshold_behavior.*`、`percentile_sweep.*`、`cross_embedding.*`、`multiuser_mc1_report.*`、
+`stability_e16_mc1*.json`、`e16_quantile_compare.*`、`e16_tau_pct_mapping.*`、`abs_fine_dim_pairs.md` 等），
+旧 `eval/outputs/e16/` 的 `stats_e16_tau_2judge.json`、`report_2judge.json` 同步入库。
 
 `outputs/e1`、`outputs/e3` 里的原始 judge 输出保留了逐题打分与 `label_map`（匿名映射），可用于
 复核匿名化协议（逐题固定种子打乱，judge 只看“系统A/B/C”）。

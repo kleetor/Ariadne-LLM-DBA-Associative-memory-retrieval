@@ -1,0 +1,250 @@
+{
+  "meta": {
+    "experiment": "E16/quantile-compare",
+    "date": "2027-01-01",
+    "qs": [
+      10,
+      25,
+      50,
+      75,
+      90
+    ],
+    "floor": 0.3,
+    "min_candidates_perhop": 1,
+    "design": "per-hop percentile vs corpus-level percentile (fixed per-query threshold = q-th percentile of all-node cosine); node-level only"
+  },
+  "models": {
+    "m3": {
+      "embedding": "BAAI/bge-m3",
+      "by_q": {
+        "10": {
+          "perhop": {
+            "n_nodes_mean": 32.56,
+            "keep_rate": 0.8273,
+            "gold_recall": 0.9096,
+            "rounds_mean": 4.029,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 32.09,
+            "keep_rate": 0.8351,
+            "gold_recall": 0.9002,
+            "rounds_mean": 4.214,
+            "zero_stop_q": 4
+          },
+          "same_set_q": 2,
+          "jaccard_mean": 0.8094,
+          "jaccard_min": 0.2286
+        },
+        "25": {
+          "perhop": {
+            "n_nodes_mean": 28.33,
+            "keep_rate": 0.7271,
+            "gold_recall": 0.8982,
+            "rounds_mean": 4.014,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 22.07,
+            "keep_rate": 0.6694,
+            "gold_recall": 0.8829,
+            "rounds_mean": 3.571,
+            "zero_stop_q": 13
+          },
+          "same_set_q": 4,
+          "jaccard_mean": 0.7126,
+          "jaccard_min": 0.1667
+        },
+        "50": {
+          "perhop": {
+            "n_nodes_mean": 18.1,
+            "keep_rate": 0.555,
+            "gold_recall": 0.84,
+            "rounds_mean": 3.829,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 13.19,
+            "keep_rate": 0.4502,
+            "gold_recall": 0.8538,
+            "rounds_mean": 2.543,
+            "zero_stop_q": 30
+          },
+          "same_set_q": 2,
+          "jaccard_mean": 0.6637,
+          "jaccard_min": 0.2609
+        },
+        "75": {
+          "perhop": {
+            "n_nodes_mean": 9.96,
+            "keep_rate": 0.3678,
+            "gold_recall": 0.8058,
+            "rounds_mean": 3.129,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 7.54,
+            "keep_rate": 0.2091,
+            "gold_recall": 0.7793,
+            "rounds_mean": 1.343,
+            "zero_stop_q": 51
+          },
+          "same_set_q": 4,
+          "jaccard_mean": 0.6608,
+          "jaccard_min": 0.3846
+        },
+        "90": {
+          "perhop": {
+            "n_nodes_mean": 7.8,
+            "keep_rate": 0.268,
+            "gold_recall": 0.7727,
+            "rounds_mean": 2.7,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 5.7,
+            "keep_rate": 0.075,
+            "gold_recall": 0.7457,
+            "rounds_mean": 0.529,
+            "zero_stop_q": 56
+          },
+          "same_set_q": 9,
+          "jaccard_mean": 0.716,
+          "jaccard_min": 0.4286
+        }
+      }
+    },
+    "zh15": {
+      "embedding": "BAAI/bge-large-zh-v1.5",
+      "by_q": {
+        "10": {
+          "perhop": {
+            "n_nodes_mean": 37.06,
+            "keep_rate": 0.8294,
+            "gold_recall": 0.9147,
+            "rounds_mean": 4.329,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 39.09,
+            "keep_rate": 0.8847,
+            "gold_recall": 0.9195,
+            "rounds_mean": 4.3,
+            "zero_stop_q": 1
+          },
+          "same_set_q": 4,
+          "jaccard_mean": 0.868,
+          "jaccard_min": 0.3793
+        },
+        "25": {
+          "perhop": {
+            "n_nodes_mean": 31.16,
+            "keep_rate": 0.7273,
+            "gold_recall": 0.9047,
+            "rounds_mean": 4.3,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 32.24,
+            "keep_rate": 0.7579,
+            "gold_recall": 0.8907,
+            "rounds_mean": 4.071,
+            "zero_stop_q": 5
+          },
+          "same_set_q": 3,
+          "jaccard_mean": 0.7969,
+          "jaccard_min": 0.1923
+        },
+        "50": {
+          "perhop": {
+            "n_nodes_mean": 21.2,
+            "keep_rate": 0.5492,
+            "gold_recall": 0.8719,
+            "rounds_mean": 4.243,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 20.59,
+            "keep_rate": 0.5185,
+            "gold_recall": 0.8505,
+            "rounds_mean": 3.729,
+            "zero_stop_q": 15
+          },
+          "same_set_q": 4,
+          "jaccard_mean": 0.7515,
+          "jaccard_min": 0.2273
+        },
+        "75": {
+          "perhop": {
+            "n_nodes_mean": 11.31,
+            "keep_rate": 0.3522,
+            "gold_recall": 0.813,
+            "rounds_mean": 3.829,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 9.9,
+            "keep_rate": 0.2463,
+            "gold_recall": 0.7968,
+            "rounds_mean": 2.257,
+            "zero_stop_q": 42
+          },
+          "same_set_q": 4,
+          "jaccard_mean": 0.6934,
+          "jaccard_min": 0.3571
+        },
+        "90": {
+          "perhop": {
+            "n_nodes_mean": 7.96,
+            "keep_rate": 0.2722,
+            "gold_recall": 0.7895,
+            "rounds_mean": 3.171,
+            "zero_stop_q": 0
+          },
+          "corpus": {
+            "n_nodes_mean": 6.41,
+            "keep_rate": 0.1157,
+            "gold_recall": 0.7623,
+            "rounds_mean": 0.986,
+            "zero_stop_q": 55
+          },
+          "same_set_q": 10,
+          "jaccard_mean": 0.7457,
+          "jaccard_min": 0.4545
+        }
+      }
+    }
+  },
+  "cross_model_same_q": {
+    "10": {
+      "perhop_keep_gap": 0.0021,
+      "corpus_keep_gap": 0.0496,
+      "perhop_nodes_gap": 4.5,
+      "corpus_nodes_gap": 7.0
+    },
+    "25": {
+      "perhop_keep_gap": 0.0002,
+      "corpus_keep_gap": 0.0885,
+      "perhop_nodes_gap": 2.83,
+      "corpus_nodes_gap": 10.17
+    },
+    "50": {
+      "perhop_keep_gap": 0.0058,
+      "corpus_keep_gap": 0.0683,
+      "perhop_nodes_gap": 3.1,
+      "corpus_nodes_gap": 7.4
+    },
+    "75": {
+      "perhop_keep_gap": 0.0156,
+      "corpus_keep_gap": 0.0372,
+      "perhop_nodes_gap": 1.35,
+      "corpus_nodes_gap": 2.36
+    },
+    "90": {
+      "perhop_keep_gap": 0.0042,
+      "corpus_keep_gap": 0.0407,
+      "perhop_nodes_gap": 0.16,
+      "corpus_nodes_gap": 0.71
+    }
+  }
+}
